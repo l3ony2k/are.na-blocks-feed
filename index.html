@@ -2,7 +2,6 @@
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <meta http-equiv="Cache-Control" content="no-store" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
 
         <!-- favicon -->
@@ -24,6 +23,18 @@
         <meta property="og:image" content="/og.webp" />
 
         <link rel="stylesheet" type="text/css" href="/style.css" />
+        <script>
+            // Apply saved theme/layout before first paint (content is server-rendered, so avoid a flash).
+            (function () {
+                try {
+                    var c = document.documentElement.classList;
+                    var t = localStorage.getItem("theme-preference");
+                    var l = localStorage.getItem("layout-preference") || "feed";
+                    if (t === "light" || t === "dark") c.add("theme-" + t);
+                    c.add("layout-" + l);
+                } catch (e) {}
+            })();
+        </script>
         <title>Leon's Journal</title>
     </head>
 
@@ -33,11 +44,11 @@
             <button id="about-button">About</button>
         </header>
 
-        <main id="content-area">
+        <main id="content-area" data-next-page="__NEXT_PAGE__">
             <div class="content-inner">
                 <div class="grid-sizer"></div>
                 <div class="gutter-sizer"></div>
-                <div id="initial-loader" class="initial-loader">Loading...</div>
+                __BLOCKS__
             </div>
         </main>
 
@@ -91,12 +102,8 @@
             </div>
         </div>
 
-        <script id="blocks-config" type="application/json">
-            __BLOCKS_CONFIG__
-        </script>
-        <script src="https://unpkg.com/imagesloaded@5/imagesloaded.pkgd.min.js"></script>
-        <script src="https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js"></script>
-        <script src="/theme.js"></script>
-        <script src="/app.js"></script>
+        <script defer src="https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js"></script>
+        <script defer src="/theme.js"></script>
+        <script defer src="/app.js"></script>
     </body>
 </html>

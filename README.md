@@ -34,13 +34,6 @@ I created Are.na Blocks Feed to get the best of both worlds: the simple, readabl
 CHANNEL_SLUG = "your-channel-slug"
 ```
 
-4. (Optional) For private channels, set up your access token:
-
-```bash
-bunx wrangler secret put ARENA_ACCESS_TOKEN
-# Enter your Are.na access token when prompted
-```
-
 ### Deployment
 
 Deploy to Cloudflare Workers:
@@ -54,14 +47,13 @@ bunx wrangler deploy
 ### Environment Variables
 
 - `CHANNEL_SLUG`: Your Are.na channel slug (set in `wrangler.toml`)
-- `ARENA_ACCESS_TOKEN`: Bearer token for private channels (optional, set as secret)
 
 ### Are.na Setup
 
 1. Create a channel on [Are.na](https://are.na)
 2. Note your channel slug from the URL: `are.na/your-username/channel-slug`
 3. Add blocks (text, images, links, attachments, embeds) to your channel
-4. For private channels, generate an access token from the Are.na developer settings and keep it in `ARENA_ACCESS_TOKEN`
+4. Make sure the channel is public — the page reads it without authentication
 
 ### Edit the HTML
 
@@ -74,15 +66,10 @@ bunx wrangler deploy
 
 ## How It Works
 
-1. **API Fetching**: The client reads channel metadata from `https://api.are.na/v3/channels/{slug}` and paginated blocks from `https://api.are.na/v3/channels/{slug}/contents`
-2. **Caching**: API responses are cached at Cloudflare's edge for 5 minutes
-3. **Rendering**: Blocks are rendered into HTML based on their type:
-   - **Text**: Displayed as paragraphs with line breaks preserved
-   - **Image**: Displayed as responsive images
-- **Attachment**: Uploaded files and file previews
-- **Embed**: Embedded media content
-   - **Link**: Clickable links with titles
-4. **Static Assets**: CSS and JS are served inline with long cache headers
+1. **Server-side fetching**: The Worker reads paginated blocks from `https://api.are.na/v3/channels/{slug}/contents`. The browser never talks to Are.na directly.
+2. **Server-side rendering**: `src/render.ts` turns blocks into HTML. `/` returns the full page with the first 40 blocks; `/page/{n}` returns an HTML fragment for infinite scroll (the next page number is in the `x-next-page` header).
+3. **Edge caching**: Rendered pages are stored in the Cloudflare Cache API (stale-while-revalidate): fresh for 5 minutes, then served stale while a background refresh runs. Cache keys include the deployment version, so a deploy never serves HTML from old code. Requires a custom domain (the Cache API does nothing on `*.workers.dev`). Check the `x-edge-cache` response header for `HIT` / `STALE` / `MISS`.
+4. **Static Assets**: CSS and JS are served with immutable cache headers and a content hash in the URL (`/app.js?v=…`), so changes reach browsers right after a deploy
 5. **Theme**: JavaScript handles system/light/dark theme switching with localStorage persistence
 
 ## Supported Block Types

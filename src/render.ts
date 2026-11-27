@@ -1,0 +1,235 @@
+// Server-side normalization + rendering of Are.na blocks.
+// Ported from the old client-side app.js so the Worker can return ready-made HTML.
+
+const ARENA_API_BASE = "https://api.are.na/v3";
+const ALLOWED_KINDS = new Set(["text", "image", "link", "attachment", "embed"]);
+
+type Raw = Record<string, any> | null | undefined;
+
+export type ImageVersions = {
+  altText: string;
+  thumb: string;
+  display: string;
+  width: number;
+  height: number;
+};
+
+export type Block = {
+  id: string;
+  kind: string;
+  title: string;
+  createdAt: string;
+  descriptionHtml: string;
+  descriptionPlain: string;
+  textHtml: string;
+  textPlain: string;
+  sourceUrl: string;
+  position: number;
+  imageVersions: ImageVersions | null;
+  previewImage: ImageVersions | null;
+  primaryUrl: string;
+  embedHtml: string;
+  attachmentFilename: string;
+  attachmentExtension: string;
+};
+
+export type ChannelPage = {
+  blocks: Block[];
+  currentPage: number;
+  totalPages: number;
+  hasMorePages: boolean;
+};
+
+const str = (value: unknown): string => (typeof value === "string" ? value : "");
+
+export function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function richText(value: unknown): { html: string; plain: string } {
+  if (!value) return { html: "", plain: "" };
+  if (typeof value === "string") return { html: "", plain: value };
+  const v = value as Record<string, unknown>;
+  return { html: str(v.html), plain: str(v.plain) };
+}
+
+function imageVersions(image: Raw): ImageVersions | null {
+  if (!image) return null;
+  return {
+    altText: str(image.alt_text),
+    thumb: image.small?.src || image.square?.src || image.src || "",
+    display: image.medium?.src || image.large?.src || image.src || "",
+    width: typeof image.width === "number" ? image.width : 0,
+    height: typeof image.height === "number" ? image.height : 0,
+  };
+}
+
+function normalizeBlock(raw: Raw): Block {
+  const content = richText(raw?.content);
+  const description = richText(raw?.description);
+  const image = imageVersions(raw?.image);
+  const attachment = raw?.attachment as Raw;
+  const embed = raw?.embed as Raw;
+  const attachmentImage = imageVersions(attachment?.image);
+  const embedImage = imageVersions(embed?.image);
+
+  return {
+    id: raw?.id != null ? String(raw.id) : "",
+    kind: str(raw?.type).toLowerCase(),
+    title: str(raw?.title),
+    createdAt: str(raw?.created_at),
+    descriptionHtml: description.html,
+    descriptionPlain: description.plain,
+    textHtml: content.html,
+    textPlain: content.plain,
+    sourceUrl: str(raw?.source?.url),
+    position: typeof raw?.connection?.position === "number" ? raw.connection.position : 0,
+    imageVersions: image,
+    previewImage: image || attachmentImage || embedImage,
+    primaryUrl: str(attachment?.url) || str(embed?.source_url) || str(embed?.url) || str(raw?.source?.url),
+    embedHtml: str(embed?.html),
+    attachmentFilename: str(attachment?.filename),
+    attachmentExtension: str(attachment?.file_extension),
+  };
+}
+
+export async function fetchChannelPage(slug: string, page: number, perPage: number): Promise<ChannelPage> {
+  const params = new URLSearchParams({ per: String(perPage), page: String(page), sort: "position_desc" });
+  const url = `${ARENA_API_BASE}/channels/${encodeURIComponent(slug)}/contents?${params}`;
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+
+  if (!response.ok) {
+    throw new Error(`Are.na responded ${response.status}`);
+  }
+
+  const payload = (await response.json()) as { data?: Raw[]; meta?: Raw };
+  const meta = payload.meta;
+
+  const blocks = (payload.data || [])
+    .map(normalizeBlock)
+    .filter((block) => block.id && ALLOWED_KINDS.has(block.kind))
+    .sort((a, b) => b.position - a.position);
+
+  const currentPage = typeof meta?.current_page === "number" ? meta.current_page : page;
+  const totalPages = typeof meta?.total_pages === "number" ? meta.total_pages : currentPage;
+
+  return {
+    blocks,
+    currentPage,
+    totalPages,
+    hasMorePages: meta?.has_more_pages != null ? !!meta.has_more_pages : currentPage < totalPages,
+  };
+}
+
+// UTC fallback; the browser rewrites it to the visitor's local time.
+function formatDateUtc(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}` +
+    ` @ ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`
+  );
+}
+
+function altText(block: Block): string {
+  return escapeHtml(
+    block.imageVersions?.altText || block.descriptionPlain || block.textPlain || block.title || `Are.na block ${block.id}`
+  );
+}
+
+// With known dimensions the browser reserves space, so lazy loading doesn't collapse the
+// layout (which would make the pagination sentinel fire early and pull in extra pages).
+function imageTag(src: string, alt: string, image: ImageVersions, extra = ""): string {
+  const sized = image.width > 0 && image.height > 0;
+  const attrs = sized ? ` width="${image.width}" height="${image.height}" loading="lazy"` : "";
+  return `<img src="${escapeHtml(src)}" alt="${alt}"${attrs} decoding="async"${extra}/>`;
+}
+
+function externalLink(href: string, label: string, className = ""): string {
+  const cls = className ? ` class="${className}"` : "";
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener"${cls}>${escapeHtml(label)}</a>`;
+}
+
+function renderPlainText(text: string): string {
+  return `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>`;
+}
+
+function renderContent(block: Block): string {
+  const preview = block.previewImage;
+  const display = preview?.display;
+
+  switch (block.kind) {
+    case "text":
+      // Are.na returns sanitized HTML for text blocks.
+      return block.textHtml || renderPlainText(block.textPlain);
+
+    case "image":
+      return preview && display ? imageTag(display, altText(block), preview) : "";
+
+    case "embed":
+      if (block.embedHtml) return `<div class="embed-container">${block.embedHtml}</div>`;
+      if (preview && display) return imageTag(display, altText(block), preview);
+      if (block.primaryUrl) return `<p>${externalLink(block.primaryUrl, "Open embed")}</p>`;
+      return "";
+
+    case "attachment": {
+      if (preview && display) return imageTag(display, altText(block), preview);
+      if (!block.primaryUrl) return "";
+      const label =
+        block.attachmentFilename ||
+        (block.attachmentExtension ? `Open .${block.attachmentExtension}` : "Open attachment");
+      return `<p>${externalLink(block.primaryUrl, label)}</p>`;
+    }
+
+    case "link": {
+      const thumb = preview?.thumb
+        ? imageTag(preview.thumb, escapeHtml(block.title), preview, ' class="link-thumb"')
+        : "";
+      const desc = block.descriptionHtml ? `<div class="link-description">${block.descriptionHtml}</div>` : "";
+      const button = block.sourceUrl ? externalLink(block.sourceUrl, "Go to original", "link-button") : "";
+      return `<div class="link-container">${thumb}<div class="link-main">${desc}${button}</div></div>`;
+    }
+
+    default:
+      return "";
+  }
+}
+
+function renderTitle(block: Block): string {
+  const title = block.title.trim();
+  if (!title) return "";
+
+  const titleHtml = escapeHtml(title);
+  if (!block.descriptionHtml.trim()) {
+    return `<div class="thought-title">${titleHtml}</div>`;
+  }
+
+  const tooltipId = `tooltip-${escapeHtml(block.id)}`;
+  return (
+    `<div class="thought-title" data-tooltip-id="${tooltipId}">${titleHtml}</div>` +
+    `<div class="tooltip-content" id="${tooltipId}" style="display: none;">${block.descriptionHtml}</div>`
+  );
+}
+
+export function renderBlock(block: Block): string {
+  const id = escapeHtml(block.id);
+  return (
+    `<section class="thought-container" id="${id}" data-type="${escapeHtml(block.kind)}">` +
+    `<div class="thought-header">` +
+    `<div class="thought-date"><a href="#${id}"><time datetime="${escapeHtml(block.createdAt)}">` +
+    `${formatDateUtc(new Date(block.createdAt))}</time></a></div>` +
+    renderTitle(block) +
+    `</div>` +
+    `<div class="thought-content">${renderContent(block)}</div>` +
+    `</section>`
+  );
+}
+
+export function renderBlocks(blocks: Block[]): string {
+  return blocks.map(renderBlock).join("\n");
+}

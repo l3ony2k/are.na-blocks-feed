@@ -1,432 +1,32 @@
 (function () {
   "use strict";
 
-  var DEFAULT_LOADER_TEXT = "Loading more...";
-  var ALLOWED_KINDS = { text: 1, image: 1, link: 1, attachment: 1, embed: 1 };
-  var ARENA_API_BASE = "https://api.are.na/v3";
+  // Blocks are rendered by the Worker. This script only handles:
+  // local-time dates, infinite scroll (/page/:n fragments), masonry layout and #block links.
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  var LOADER_TEXT = "Loading more...";
+  var PREFETCH_MARGIN = 800;
+
+  function pad(n) {
+    return n < 10 ? "0" + n : String(n);
   }
 
-  function getString(value) {
-    return typeof value === "string" ? value : "";
-  }
-
-  function formatDate(date) {
-    var pad = function (n) {
-      return n < 10 ? "0" + n : String(n);
-    };
+  function formatLocalDate(date) {
     return (
-      date.getFullYear() +
-      "-" +
-      pad(date.getMonth() + 1) +
-      "-" +
-      pad(date.getDate()) +
-      " @ " +
-      pad(date.getHours()) +
-      ":" +
-      pad(date.getMinutes())
+      date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+      " @ " + pad(date.getHours()) + ":" + pad(date.getMinutes())
     );
   }
 
-  function normalizeRichText(value) {
-    if (!value) {
-      return { html: "", plain: "", markdown: "" };
-    }
-
-    if (typeof value === "string") {
-      return { html: "", plain: value, markdown: value };
-    }
-
-    return {
-      html: getString(value.html),
-      plain: getString(value.plain),
-      markdown: getString(value.markdown),
-    };
-  }
-
-  function normalizeSource(source) {
-    if (!source) {
-      return { url: "", title: "", providerName: "" };
-    }
-
-    return {
-      url: getString(source.url),
-      title: getString(source.title),
-      providerName: source.provider ? getString(source.provider.name) : "",
-    };
-  }
-
-  function normalizeConnection(connection) {
-    return {
-      id: connection && connection.id != null ? String(connection.id) : "",
-      position: connection && typeof connection.position === "number" ? connection.position : 0,
-      connectedAt: connection ? getString(connection.connected_at) : "",
-    };
-  }
-
-  function normalizeOwner(user) {
-    return {
-      id: user && user.id != null ? String(user.id) : "",
-      name: user ? getString(user.name) : "",
-      slug: user ? getString(user.slug) : "",
-    };
-  }
-
-  function normalizeImageVersions(image) {
-    if (!image) {
-      return null;
-    }
-
-    var thumb = (image.small && image.small.src) || (image.square && image.square.src) || image.src || "";
-    var display = (image.medium && image.medium.src) || (image.large && image.large.src) || image.src || "";
-
-    return {
-      altText: getString(image.alt_text),
-      thumb: thumb,
-      display: display,
-      original: getString(image.src),
-      width: typeof image.width === "number" ? image.width : 0,
-      height: typeof image.height === "number" ? image.height : 0,
-    };
-  }
-
-  function normalizeChannel(rawChannel) {
-    return {
-      id: rawChannel && rawChannel.id != null ? String(rawChannel.id) : "",
-      slug: rawChannel ? getString(rawChannel.slug) : "",
-      title: rawChannel ? getString(rawChannel.title) : "",
-      counts:
-        rawChannel && rawChannel.counts
-          ? {
-              blocks: typeof rawChannel.counts.blocks === "number" ? rawChannel.counts.blocks : 0,
-              contents: typeof rawChannel.counts.contents === "number" ? rawChannel.counts.contents : 0,
-            }
-          : { blocks: 0, contents: 0 },
-      owner: normalizeOwner(rawChannel && rawChannel.owner),
-    };
-  }
-
-  function normalizePageMeta(rawMeta) {
-    return {
-      currentPage: rawMeta && typeof rawMeta.current_page === "number" ? rawMeta.current_page : 1,
-      totalPages: rawMeta && typeof rawMeta.total_pages === "number" ? rawMeta.total_pages : 1,
-      totalCount: rawMeta && typeof rawMeta.total_count === "number" ? rawMeta.total_count : 0,
-      hasMorePages: !!(rawMeta && rawMeta.has_more_pages),
-    };
-  }
-
-  function normalizeAttachment(attachment) {
-    if (!attachment) {
-      return null;
-    }
-
-    return {
-      url: getString(attachment.url),
-      filename: getString(attachment.filename),
-      contentType: getString(attachment.content_type),
-      extension: getString(attachment.file_extension),
-      fileSize: typeof attachment.file_size === "number" ? attachment.file_size : 0,
-      imageVersions: normalizeImageVersions(attachment.image),
-    };
-  }
-
-  function normalizeEmbed(embed) {
-    if (!embed) {
-      return null;
-    }
-
-    return {
-      url: getString(embed.url),
-      sourceUrl: getString(embed.source_url),
-      type: getString(embed.type),
-      title: getString(embed.title),
-      authorName: getString(embed.author_name),
-      authorUrl: getString(embed.author_url),
-      providerName: getString(embed.provider_name),
-      html: getString(embed.html),
-      thumbnailUrl: getString(embed.thumbnail_url),
-      width: typeof embed.width === "number" ? embed.width : 0,
-      height: typeof embed.height === "number" ? embed.height : 0,
-      imageVersions: normalizeImageVersions(embed.image),
-    };
-  }
-
-  function normalizeBlock(rawBlock) {
-    var kind = rawBlock ? getString(rawBlock.type).toLowerCase() : "";
-    var content = normalizeRichText(rawBlock && rawBlock.content);
-    var description = normalizeRichText(rawBlock && rawBlock.description);
-    var imageVersions = normalizeImageVersions(rawBlock && rawBlock.image);
-    var attachment = normalizeAttachment(rawBlock && rawBlock.attachment);
-    var embed = normalizeEmbed(rawBlock && rawBlock.embed);
-    var previewImage = imageVersions || (attachment && attachment.imageVersions) || (embed && embed.imageVersions);
-    var primaryUrl =
-      (attachment && attachment.url) ||
-      (embed && (embed.sourceUrl || embed.url)) ||
-      getString(rawBlock && rawBlock.source && rawBlock.source.url);
-
-    return {
-      id: rawBlock && rawBlock.id != null ? String(rawBlock.id) : "",
-      kind: kind,
-      title: rawBlock ? getString(rawBlock.title) : "",
-      createdAt: rawBlock ? getString(rawBlock.created_at) : "",
-      updatedAt: rawBlock ? getString(rawBlock.updated_at) : "",
-      descriptionHtml: description.html,
-      descriptionPlain: description.plain,
-      textHtml: content.html,
-      textPlain: content.plain,
-      source: normalizeSource(rawBlock && rawBlock.source),
-      owner: normalizeOwner(rawBlock && rawBlock.user),
-      connection: normalizeConnection(rawBlock && rawBlock.connection),
-      imageVersions: imageVersions,
-      previewImage: previewImage,
-      primaryUrl: primaryUrl,
-      embedHtml: embed ? embed.html : "",
-      attachment: attachment,
-      embed: embed,
-      arenaUrl: rawBlock && rawBlock.id != null ? "https://www.are.na/block/" + encodeURIComponent(rawBlock.id) : "",
-    };
-  }
-
-  function normalizeBlocks(rawBlocks) {
-    return (rawBlocks || [])
-      .map(normalizeBlock)
-      .filter(function (block) {
-        return ALLOWED_KINDS[block.kind];
-      })
-      .sort(function (a, b) {
-        return b.connection.position - a.connection.position;
-      });
-  }
-
-  function getBlockAltText(block) {
-    var alt =
-      (block.imageVersions && block.imageVersions.altText) ||
-      block.descriptionPlain ||
-      block.textPlain ||
-      block.title ||
-      ("Are.na block " + block.id);
-
-    return escapeHtml(alt);
-  }
-
-  function renderPlainText(text) {
-    var safe = escapeHtml(text);
-    return "<p>" + safe.replace(/\n/g, "<br>") + "</p>";
-  }
-
-  function renderBlock(block) {
-    var date = new Date(block.createdAt);
-    var dateLabel = formatDate(date);
-    var blockId = String(block.id);
-    var rendered = "";
-
-    if (block.kind === "text") {
-      rendered = block.textHtml || renderPlainText(block.textPlain);
-    } else if (block.kind === "image") {
-      if (block.previewImage && block.previewImage.display) {
-        rendered =
-          '<img src="' +
-          block.previewImage.display +
-          '" alt="' +
-          getBlockAltText(block) +
-          '" style="max-width:100%; height:auto;"/>';
+  // The server renders UTC; show the visitor's local time instead.
+  function localizeDates(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("time[datetime]:not([data-local])"), function (el) {
+      var date = new Date(el.getAttribute("datetime"));
+      if (!isNaN(date.getTime())) {
+        el.textContent = formatLocalDate(date);
       }
-    } else if (block.kind === "embed") {
-      if (block.embedHtml) {
-        rendered = '<div class="embed-container">' + block.embedHtml + "</div>";
-      } else if (block.previewImage && block.previewImage.display) {
-        rendered =
-          '<img src="' +
-          block.previewImage.display +
-          '" alt="' +
-          getBlockAltText(block) +
-          '" style="max-width:100%; height:auto;"/>';
-      } else if (block.primaryUrl) {
-        rendered =
-          '<p><a href="' +
-          block.primaryUrl +
-          '" target="_blank" rel="noopener">Open embed</a></p>';
-      }
-    } else if (block.kind === "attachment") {
-      if (block.previewImage && block.previewImage.display) {
-        rendered =
-          '<img src="' +
-          block.previewImage.display +
-          '" alt="' +
-          getBlockAltText(block) +
-          '" style="max-width:100%; height:auto;"/>';
-      } else if (block.primaryUrl) {
-        var attachmentLabel =
-          (block.attachment && block.attachment.filename) ||
-          (block.attachment && block.attachment.extension && "Open ." + block.attachment.extension) ||
-          "Open attachment";
-        rendered =
-          '<p><a href="' +
-          block.primaryUrl +
-          '" target="_blank" rel="noopener">' +
-          escapeHtml(attachmentLabel) +
-          "</a></p>";
-      }
-    } else if (block.kind === "link") {
-      var thumbHtml = "";
-      if (block.previewImage && block.previewImage.thumb) {
-        thumbHtml =
-          '<img src="' +
-          block.previewImage.thumb +
-          '" alt="' +
-          escapeHtml(block.title) +
-          '" class="link-thumb"/>';
-      }
-
-      var descHtml = "";
-      if (block.descriptionHtml) {
-        descHtml = '<div class="link-description">' + block.descriptionHtml + "</div>";
-      }
-
-      var buttonHtml = "";
-      if (block.source.url) {
-        buttonHtml =
-          '<a href="' +
-          block.source.url +
-          '" target="_blank" rel="noopener" class="link-button">Go to original</a>';
-      }
-
-      rendered =
-        '<div class="link-container">' +
-        thumbHtml +
-        '<div class="link-main">' +
-        descHtml +
-        buttonHtml +
-        "</div></div>";
-    }
-
-    var titleElement = "";
-    if (block.title && block.title.trim()) {
-      var titleHtml = escapeHtml(block.title.trim());
-      if (block.descriptionHtml && block.descriptionHtml.trim()) {
-        var tooltipId = "tooltip-" + block.id;
-        titleElement =
-          '<div class="thought-title" data-tooltip-id="' +
-          tooltipId +
-          '">' +
-          titleHtml +
-          "</div>" +
-          '<div class="tooltip-content" id="' +
-          tooltipId +
-          '" style="display: none;">' +
-          block.descriptionHtml +
-          "</div>";
-      } else {
-        titleElement = '<div class="thought-title">' + titleHtml + "</div>";
-      }
-    }
-
-    return (
-      '<section class="thought-container" id="' +
-      blockId +
-      '" data-type="' +
-      block.kind +
-      '">' +
-      '<div class="thought-header">' +
-      '<div class="thought-date"><a class="thought-date" href="#' +
-      blockId +
-      '">' +
-      dateLabel +
-      "</a></div>" +
-      titleElement +
-      "</div>" +
-      '<div class="thought-content">' +
-      rendered +
-      "</div>" +
-      "</section>"
-    );
-  }
-
-  function renderBlocksHtml(blocks) {
-    return blocks.map(renderBlock).join("\n");
-  }
-
-  function parseConfig() {
-    var configElement = document.getElementById("blocks-config");
-    if (!configElement) return null;
-    var raw = (configElement.textContent || "").trim();
-    if (!raw) return null;
-
-    try {
-      return JSON.parse(raw);
-    } catch (error) {
-      console.error("Failed to parse blocks config", error);
-      return null;
-    }
-  }
-
-  function buildHeaders(config) {
-    var headers = { Accept: "application/json" };
-    var token = config && typeof config.accessToken === "string" ? config.accessToken.trim() : "";
-
-    if (token) {
-      headers.Authorization = "Bearer " + token;
-    }
-
-    return headers;
-  }
-
-  async function fetchJson(url, headers) {
-    var response = await fetch(url, { headers: headers });
-    var responseText = await response.text();
-    var payload = null;
-
-    if (responseText) {
-      try {
-        payload = JSON.parse(responseText);
-      } catch (error) {
-        payload = null;
-      }
-    }
-
-    if (!response.ok) {
-      var message =
-        (payload && (payload.title || payload.error)) ||
-        (payload && payload.errors && payload.errors[0] && payload.errors[0].message) ||
-        responseText ||
-        ("Request failed with status " + response.status);
-
-      throw new Error(message);
-    }
-
-    if (!payload) {
-      throw new Error("Received an invalid response from Are.na.");
-    }
-
-    return payload;
-  }
-
-  async function fetchChannel(slug, headers) {
-    var url = ARENA_API_BASE + "/channels/" + encodeURIComponent(slug);
-    var payload = await fetchJson(url, headers);
-    return normalizeChannel(payload);
-  }
-
-  async function fetchChannelPage(slug, page, perPage, headers) {
-    var params = new URLSearchParams({
-      per: String(perPage),
-      page: String(page),
-      sort: "position_desc",
+      el.setAttribute("data-local", "");
     });
-    var url = ARENA_API_BASE + "/channels/" + encodeURIComponent(slug) + "/contents?" + params.toString();
-    var payload = await fetchJson(url, headers);
-
-    return {
-      blocks: normalizeBlocks(payload.data),
-      meta: normalizePageMeta(payload.meta),
-    };
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -434,20 +34,11 @@
     var inner = contentArea ? contentArea.querySelector(".content-inner") : null;
     if (!inner) return;
 
-    var config = parseConfig();
-    if (!config || !config.channelSlug) return;
-
-    var slug = config.channelSlug;
-    var pageSize = config.pageSize || 40;
-    var headers = buildHeaders(config);
-    var channelUrl = "https://www.are.na/channel/" + encodeURIComponent(slug);
-
-    var initialLoader = document.getElementById("initial-loader");
-    var totalPages = 1;
-    var currentPage = 0;
-
-    var observer = null;
+    var nextPage = Number(contentArea.getAttribute("data-next-page")) || 0;
     var loadingPromise = null;
+    var observer = null;
+    var msnry = null;
+    var layoutDebounceTimer = null;
 
     var sentinel = document.createElement("div");
     sentinel.id = "pagination-sentinel";
@@ -455,67 +46,43 @@
 
     var loader = document.createElement("div");
     loader.id = "infinite-loader";
-    loader.textContent = DEFAULT_LOADER_TEXT;
+    loader.textContent = LOADER_TEXT;
 
-    var msnry = null;
-    var layoutDebounceTimer = null;
+    // --- Layout ---------------------------------------------------------------
 
     function isMasonryLayout() {
       return !document.documentElement.classList.contains("layout-feed");
     }
 
     function clearInlineLayoutStyles() {
-      var resetElementStyles = function (element, properties) {
-        if (!element || !element.style) return;
-
+      var reset = function (element, properties) {
         properties.forEach(function (property) {
           element.style.removeProperty(property);
         });
-
-        if (!element.getAttribute("style")) {
-          element.removeAttribute("style");
-        }
+        if (!element.getAttribute("style")) element.removeAttribute("style");
       };
 
-      resetElementStyles(inner, ["position", "height", "width"]);
-
-      Array.from(inner.querySelectorAll(".thought-container")).forEach(function (element) {
-        resetElementStyles(element, ["position", "left", "right", "top", "bottom"]);
+      reset(inner, ["position", "height", "width"]);
+      Array.prototype.forEach.call(inner.querySelectorAll(".thought-container"), function (el) {
+        reset(el, ["position", "left", "right", "top", "bottom"]);
       });
     }
 
     function debouncedLayout() {
       if (!msnry) return;
-      if (layoutDebounceTimer) clearTimeout(layoutDebounceTimer);
+      clearTimeout(layoutDebounceTimer);
       layoutDebounceTimer = setTimeout(function () {
-        msnry.layout();
+        if (msnry) msnry.layout();
       }, 100);
     }
 
-    var resizeObserver = new ResizeObserver(function () {
-      debouncedLayout();
-    });
+    // Re-layout when any block changes size (images loading, embeds resizing).
+    var resizeObserver = new ResizeObserver(debouncedLayout);
 
     function observeItems(elements) {
       elements.forEach(function (el) {
         resizeObserver.observe(el);
       });
-    }
-
-    function initMasonry() {
-      if (!isMasonryLayout() || msnry || typeof Masonry === "undefined" || !inner) {
-        return;
-      }
-
-      msnry = new Masonry(inner, {
-        itemSelector: ".thought-container:not(.block-hidden)",
-        columnWidth: ".grid-sizer",
-        gutter: ".gutter-sizer",
-        percentPosition: false,
-        transitionDuration: 0,
-      });
-
-      observeItems(Array.from(inner.querySelectorAll(".thought-container")));
     }
 
     function syncLayoutEngine() {
@@ -524,235 +91,151 @@
           msnry.destroy();
           msnry = null;
         }
-
         clearInlineLayoutStyles();
         window.msnry = null;
         return;
       }
 
-      initMasonry();
+      if (!msnry && typeof Masonry !== "undefined") {
+        msnry = new Masonry(inner, {
+          itemSelector: ".thought-container:not(.block-hidden)",
+          columnWidth: ".grid-sizer",
+          gutter: ".gutter-sizer",
+          percentPosition: false,
+          transitionDuration: 0,
+        });
+        observeItems(Array.prototype.slice.call(inner.querySelectorAll(".thought-container")));
+      }
 
       if (msnry) {
         msnry.options.itemSelector = ".thought-container:not(.block-hidden)";
-        msnry.options.columnWidth = ".grid-sizer";
         msnry.reloadItems();
         msnry.layout();
-        imagesLoaded(inner, function () {
-          if (msnry) {
-            msnry.layout();
-          }
-        });
         window.msnry = msnry;
       }
     }
 
-    function setLoaderVisible(visible) {
-      if (visible) {
-        loader.textContent = DEFAULT_LOADER_TEXT;
-        loader.classList.remove("error");
-        loader.classList.add("active");
-      } else if (!loader.classList.contains("error")) {
-        loader.classList.remove("active");
-      }
-    }
+    // --- Pagination -----------------------------------------------------------
 
-    function showLoaderError(message) {
-      loader.textContent = message;
-      loader.classList.add("error", "active");
-    }
-
-    function appendHtml(html) {
-      if (!html) return [];
+    function appendFragment(html) {
       var template = document.createElement("template");
       template.innerHTML = html;
-      var newElements = Array.from(template.content.children);
+
+      // Drop blocks we already have (pages can shift when new blocks are added).
+      Array.prototype.forEach.call(template.content.querySelectorAll(".thought-container[id]"), function (el) {
+        if (document.getElementById(el.id)) el.remove();
+      });
+
+      var newElements = Array.prototype.slice.call(template.content.children);
       inner.appendChild(template.content);
       return newElements;
     }
 
-    function showError(message) {
-      if (initialLoader) {
-        initialLoader.textContent = "";
-        initialLoader.innerHTML =
-          '<div class="initial-error">' +
-          escapeHtml(message) +
-          "<br><br>" +
-          '<a href="' +
-          channelUrl +
-          '" target="_blank" rel="noopener">Visit the original channel on Are.na →</a>' +
-          "</div>";
-      }
+    function finishPagination() {
+      nextPage = 0;
+      if (observer) observer.disconnect();
+      if (!loader.classList.contains("error")) loader.remove();
+      sentinel.remove();
     }
 
-    async function loadNextPage() {
+    function loadNextPage() {
       if (loadingPromise) return loadingPromise;
-      if (currentPage >= totalPages) {
-        if (observer) observer.disconnect();
-        return Promise.resolve(false);
-      }
+      if (!nextPage) return Promise.resolve(false);
 
-      var nextPage = currentPage + 1;
+      loader.textContent = LOADER_TEXT;
+      loader.classList.remove("error");
+      loader.classList.add("active");
 
-      loadingPromise = (async function () {
-        setLoaderVisible(true);
+      loadingPromise = fetch("/page/" + nextPage, { headers: { Accept: "text/html" } })
+        .then(function (response) {
+          if (!response.ok) throw new Error("Request failed with status " + response.status);
+          var following = Number(response.headers.get("x-next-page")) || 0;
+          return response.text().then(function (html) {
+            return { html: html, following: following };
+          });
+        })
+        .then(function (result) {
+          var newElements = appendFragment(result.html);
+          localizeDates(inner);
 
-        try {
-          var pageData = await fetchChannelPage(slug, nextPage, pageSize, headers);
-          var html = renderBlocksHtml(pageData.blocks);
-          currentPage = pageData.meta.currentPage;
-          totalPages = pageData.meta.totalPages || totalPages;
-
-          if (html.trim()) {
-            var newElements = appendHtml(html);
-            if (typeof window.initializeThoughtEnhancements === "function") {
-              window.initializeThoughtEnhancements();
-            }
-
-            var currentFilter = document.documentElement.getAttribute("data-active-filter") || "all";
-            if (currentFilter !== "all") {
-              newElements.forEach(function (el) {
-                if (el.getAttribute("data-type") !== currentFilter) {
-                  el.classList.add("block-hidden");
-                }
-              });
-            }
-
-            if (msnry) {
-              observeItems(newElements);
-              msnry.reloadItems();
-              msnry.layout();
-              imagesLoaded(inner, function () {
-                msnry.layout();
-              });
-            }
+          if (typeof window.initializeThoughtEnhancements === "function") {
+            window.initializeThoughtEnhancements(); // tooltips + current filter
           }
 
-          if (!pageData.meta.hasMorePages || currentPage >= totalPages) {
-            if (observer) observer.disconnect();
+          if (msnry) {
+            observeItems(newElements);
+            msnry.reloadItems();
+            msnry.layout();
           }
 
+          nextPage = result.following;
+          loader.classList.remove("active");
+          if (!nextPage) finishPagination();
           return true;
-        } catch (error) {
-          console.error("Unable to load additional Are.na blocks", error);
-          showLoaderError("Unable to load more right now.");
-          if (observer) observer.disconnect();
+        })
+        .catch(function (error) {
+          console.error("Unable to load more blocks", error);
+          loader.textContent = "Unable to load more right now.";
+          loader.classList.add("error", "active");
+          finishPagination();
           return false;
-        } finally {
-          if (!loader.classList.contains("error")) {
-            setLoaderVisible(false);
-          }
+        })
+        .then(function (loaded) {
           loadingPromise = null;
-        }
-      })();
+          return loaded;
+        });
 
       return loadingPromise;
     }
 
-    (async function () {
-      try {
-        var initialResults = await Promise.all([
-          fetchChannel(slug, headers),
-          fetchChannelPage(slug, 1, pageSize, headers),
-        ]);
+    // --- #block-id deep links -------------------------------------------------
 
-        var channel = initialResults[0];
-        var firstPageData = initialResults[1];
-        var totalBlocks =
-          firstPageData.meta.totalCount || channel.counts.contents || channel.counts.blocks || 0;
+    function revealHashTarget() {
+      var targetId = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : "";
+      if (!targetId) return;
 
-        totalPages =
-          firstPageData.meta.totalPages || (totalBlocks > 0 ? Math.ceil(totalBlocks / pageSize) : 1);
-        currentPage = firstPageData.meta.currentPage;
-
-        if (initialLoader) {
-          initialLoader.remove();
+      (function step() {
+        var block = document.getElementById(targetId);
+        if (block) {
+          block.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
         }
-
-        var firstHtml = renderBlocksHtml(firstPageData.blocks);
-        if (firstHtml.trim()) {
-          appendHtml(firstHtml);
-        }
-
-        if (typeof window.initializeThoughtEnhancements === "function") {
-          window.initializeThoughtEnhancements();
-        }
-
-        syncLayoutEngine();
-
-        if (totalPages > 1) {
-          contentArea.appendChild(sentinel);
-          contentArea.appendChild(loader);
-
-          observer = new IntersectionObserver(
-            function (entries) {
-              entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                  loadNextPage();
-                }
-              });
-            },
-            {
-              root: contentArea || null,
-              rootMargin: "800px",
-              threshold: 0,
-            }
-          );
-
-          observer.observe(sentinel);
-
-          setTimeout(function () {
-            var rect = sentinel.getBoundingClientRect();
-            if (rect.top < window.innerHeight + 800) {
-              loadNextPage();
-            }
-          }, 500);
-
-          setTimeout(function () {
-            var rect = sentinel.getBoundingClientRect();
-            if (rect.top < window.innerHeight + 800) {
-              loadNextPage();
-            }
-          }, 1500);
-        }
-
-        var targetBlockId = window.location.hash ? window.location.hash.slice(1) : "";
-        var targetResolved = !targetBlockId;
-
-        var ensureTargetBlock = async function () {
-          if (!targetBlockId || targetResolved) return;
-
-          var block = document.getElementById(targetBlockId);
-          while (!block && currentPage < totalPages) {
-            var loaded = await loadNextPage();
-            if (!loaded) break;
-            block = document.getElementById(targetBlockId);
-          }
-
-          if (block) {
-            block.scrollIntoView({ behavior: "smooth", block: "start" });
-            targetResolved = true;
-          } else if (currentPage >= totalPages) {
-            targetResolved = true;
-          }
-        };
-
-        if (targetBlockId) {
-          ensureTargetBlock();
-        }
-
-        window.addEventListener("hashchange", function () {
-          targetBlockId = window.location.hash ? window.location.hash.slice(1) : "";
-          targetResolved = !targetBlockId;
-          if (targetBlockId) {
-            ensureTargetBlock();
-          }
+        if (!nextPage) return;
+        loadNextPage().then(function (loaded) {
+          if (loaded) step();
         });
-      } catch (error) {
-        console.error("Failed to load channel", error);
-        showError("Failed to load channel: " + error.message);
-      }
-    })();
+      })();
+    }
 
+    // --- Init -----------------------------------------------------------------
+
+    localizeDates(inner);
+    syncLayoutEngine();
     window.syncThoughtLayout = syncLayoutEngine;
+
+    if (nextPage) {
+      contentArea.appendChild(sentinel);
+      contentArea.appendChild(loader);
+
+      // Fires once on observe as well, so a short first page loads the next one immediately.
+      observer = new IntersectionObserver(
+        function (entries) {
+          if (entries.some(function (entry) { return entry.isIntersecting; })) {
+            loadNextPage().then(function (loaded) {
+              // Keep filling while the sentinel is still on screen.
+              if (loaded && nextPage && observer) {
+                observer.unobserve(sentinel);
+                observer.observe(sentinel);
+              }
+            });
+          }
+        },
+        { root: contentArea, rootMargin: PREFETCH_MARGIN + "px", threshold: 0 }
+      );
+      observer.observe(sentinel);
+    }
+
+    revealHashTarget();
+    window.addEventListener("hashchange", revealHashTarget);
   });
 })();

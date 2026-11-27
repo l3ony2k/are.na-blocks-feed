@@ -4,3 +4,4 @@
 .dev.vars
 node_modules/
 temp-ref/
+.DS_Store

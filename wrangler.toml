@@ -5,9 +5,13 @@ compatibility_date = "2025-05-26"
 [vars]
 CHANNEL_SLUG = "journaling-and-healing"
 
+# Exposes the deployment version id, used to version edge-cache keys per deploy.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 [[rules]]
 type = "Text"
-globs = ["**/index.html", "**/style.css", "**/app.js", "**/theme.js", "**/embed.js", "**/embed-test.html"]
+globs = ["**/index.html", "**/style.css", "**/app.js", "**/theme.js"]
 fallthrough = true
 
 [[rules]]

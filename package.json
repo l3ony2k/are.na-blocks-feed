@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "build:dev-bundle": "wrangler deploy --dry-run --outdir .wrangler/tmp-bundle",
-    "dev:prebuilt": "wrangler dev --no-bundle .wrangler/tmp-bundle/worker.js --port 8787 --show-interactive-dev-session=false"
+    "dev:prebuilt": "wrangler dev --no-bundle .wrangler/tmp-bundle/worker.js --port 8787 --show-interactive-dev-session=false",
+    "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.70.0"

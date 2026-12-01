@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>embed test · l3on.site/journal mock</title>
+<style>
+/* A stripped-down copy of l3on.site's theme: same token names, light-dark() values, root scroller. */
+:root {
+  color-scheme: light dark;
+  --width: 52rem;
+  --bar-height: 2.1875rem;
+  --font-main: "IBM Plex Sans", "MiSans", system-ui, -apple-system, sans-serif;
+  --font-monospace: "IBM Plex Mono", ui-monospace, Menlo, Monaco, monospace;
+  --text-sm: 0.875rem;
+  --text-xs: 0.8rem;
+  --background-color: light-dark(#f0f0f0, #111);
+  --dot-color: light-dark(#cacaca, #333);
+  --text-color: light-dark(#333, #ddd);
+  --sec-text-color: #808080;
+  --link-color: light-dark(#0077cc, #66b3ff);
+  --highlight-bg: light-dark(#fff, #1a1a1a);
+  --border: light-dark(#c4c4c4, #555);
+  --border-hover: light-dark(#8f8f8f, #777);
+  --border-strong: light-dark(#333, #555);
+  --button-bg: light-dark(#ddd, #333);
+  --button-hover: light-dark(#ccc, #444);
+  --code-background-color: light-dark(#f0f0f0, #2a2a2a);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html {
+  overflow-y: auto;
+  scroll-padding-top: calc(var(--bar-height) + 1rem);
+  scroll-padding-bottom: calc(var(--bar-height) + 1rem);
+}
+body {
+  margin: 0;
+  padding: var(--bar-height) 0;
+  font-family: var(--font-main, system-ui);
+  line-height: 1.5;
+  color: var(--text-color, light-dark(#333, #ddd));
+  background-color: var(--background-color);
+  background-image: radial-gradient(circle, var(--dot-color) 1px, transparent 1px);
+  background-size: 20px 20px;
+  overflow-wrap: anywhere;
+}
+.bar {
+  position: fixed; left: 0; right: 0; height: var(--bar-height); z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0 0.75rem;
+  background: var(--background-color);
+  font: 0.8rem/1 ui-monospace, Menlo, monospace;
+}
+.bar.top { top: 0; border-bottom: 1px solid light-dark(#c4c4c4, #444); }
+.bar.bottom { bottom: 0; border-top: 1px solid light-dark(#c4c4c4, #444); }
+.bar button {
+  font: inherit; padding: 3px 8px; cursor: pointer;
+  color: inherit; background: light-dark(#ddd, #333); border: 1px solid light-dark(#c4c4c4, #555);
+}
+main { max-width: var(--width); margin: 0 auto; padding: 1.5rem 1rem; }
+a { color: var(--link-color, light-dark(#0077cc, #66b3ff)); }
+hr { border: 0; border-top: 1px dashed light-dark(#c4c4c4, #555); margin: 1.5rem 0; }
+</style>
+<style>
+/* ---- Example host CSS for the embed ------------------------------------------------------
+ * The embed ships no styles. This is a minimal reference of what l3on.site/journal provides;
+ * class names are listed in README "Embed". */
+#arena-journal-feed .thought-container { margin: 0 0 1.5em; }
+#arena-journal-feed .thought-container.ajf-target { outline: 2px solid var(--link-color); outline-offset: 4px; }
+#arena-journal-feed .thought-header {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1em; margin-bottom: 0.5em;
+  font: var(--text-xs, .8rem)/1.4 var(--font-monospace, monospace); color: var(--sec-text-color);
+}
+#arena-journal-feed .thought-date { flex-shrink: 0; }
+#arena-journal-feed .thought-date a { color: inherit; text-decoration: none; }
+#arena-journal-feed .thought-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#arena-journal-feed .thought-title[data-tooltip-id] { cursor: help; }
+#arena-journal-feed .thought-content {
+  background: var(--highlight-bg, Canvas); border: 1px solid var(--border-strong, currentColor);
+  box-shadow: 3px 3px 5px light-dark(rgba(0,0,0,.2), rgba(0,0,0,.4));
+  padding: 1em; line-height: 1.7;
+}
+#arena-journal-feed .thought-content > :first-child { margin-top: 0; }
+#arena-journal-feed .thought-content > :last-child { margin-bottom: 0; }
+#arena-journal-feed .thought-content img { display: block; width: 100%; height: auto; }
+#arena-journal-feed .thought-content blockquote { margin: 0; padding-left: .8em; border-left: 2px solid var(--border); color: var(--sec-text-color); }
+#arena-journal-feed .link-container { display: flex; gap: 1em; align-items: flex-start; }
+#arena-journal-feed .thought-content .link-thumb { flex: none; width: 100px; height: 100px; object-fit: cover; border: 1px solid var(--border); }
+#arena-journal-feed .link-main { flex: 1; min-width: 0; }
+#arena-journal-feed .link-description { margin-bottom: 1em; }
+#arena-journal-feed .link-button,
+#arena-journal-feed .ajf-more,
+#arena-journal-feed .ajf-retry {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--border); border-radius: 0;
+  background: var(--button-bg); color: var(--text-color); text-decoration: none; cursor: pointer;
+  font: var(--text-xs, .8rem)/1.4 var(--font-monospace, monospace);
+}
+#arena-journal-feed .ajf-more { display: block; margin: 0 auto 1.5em; }
+#arena-journal-feed [hidden] { display: none !important; }
+#arena-journal-feed .embed-container { position: relative; height: 0; padding-bottom: 56.25%; overflow: hidden; }
+#arena-journal-feed .embed-container iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* Tooltip: native popover anchored to its title (implicit anchor from showPopover({source})). */
+#arena-journal-feed .tooltip-content {
+  inset: auto; margin: 0 0 8px; position-area: top span-right; position-try-fallbacks: flip-block;
+  max-width: min(300px, calc(100vw - 16px)); padding: .75em;
+  background: var(--highlight-bg, Canvas); color: var(--text-color); border: 2px solid var(--border-strong);
+  box-shadow: 3px 3px 0 light-dark(rgba(0,0,0,.2), rgba(0,0,0,.4));
+  font: var(--text-xs, .8rem)/1.4 var(--font-main, sans-serif);
+}
+#arena-journal-feed .tooltip-content p { margin: .25em 0; }
+/* Skeleton, status, end */
+#arena-journal-feed .ajf-skeleton-card { margin: 0 0 1.5em; }
+#arena-journal-feed .ajf-skeleton-meta { width: 9.5em; height: .8em; margin-bottom: .6em; background: var(--button-bg); }
+#arena-journal-feed .ajf-skeleton-body { height: 7em; border: 1px solid var(--border); background: var(--highlight-bg); }
+#arena-journal-feed .ajf-skeleton-card:nth-child(2) .ajf-skeleton-body { height: 10em; }
+@media (prefers-reduced-motion: no-preference) {
+  #arena-journal-feed .ajf-skeleton { animation: ajf-pulse 1.6s ease-in-out infinite; }
+  @keyframes ajf-pulse { 50% { opacity: .55; } }
+}
+#arena-journal-feed .ajf-status,
+#arena-journal-feed .ajf-end { margin: 0 0 1em; text-align: center; font: var(--text-sm, .875rem)/1.6 var(--font-monospace, monospace); color: var(--sec-text-color); }
+#arena-journal-feed .ajf-error { color: #d26464; }
+#arena-journal-feed .ajf-fallback { text-align: center; }
+</style>
+</head>
+<body>
+<div class="bar top">
+  <strong>l3on.site (mock)</strong>
+  <span>
+    <button type="button" data-set="theme">theme: system</button>
+  </span>
+</div>
+
+<main>
+  <h1 style="margin-bottom: 1rem">日志</h1>
+  <p>Mock of <code>l3on.site/journal</code>. The embed is loaded from the <em>other</em> local origin
+    (<code>localhost</code> ⇄ <code>127.0.0.1</code>), so CORS is exercised. The embed has no styles of its own; the second <code>&lt;style&gt;</code> in this page is example host CSS. Deep link test: append
+    <code>#&lt;block id&gt;</code> from a later page and reload.</p>
+  <hr />
+  <div id="arena-journal-feed" data-src="">
+    <p><a href="https://journal.lok.computer/">在 journal.lok.computer 阅读日志 →</a></p>
+  </div>
+  <hr />
+  <p>这里应当是日志页的尽头。</p>
+</main>
+
+<div class="bar bottom"><span>footer</span><span id="cross-origin"></span></div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var themes = ["system", "light", "dark"];
+    document.querySelector('[data-set="theme"]').onclick = function () {
+      var next = themes[(themes.indexOf(root.dataset.theme || "system") + 1) % 3];
+      if (next === "system") delete root.dataset.theme; else root.dataset.theme = next;
+      this.textContent = "theme: " + next;
+    };
+
+    // Cross-origin on purpose: page on localhost -> embed from 127.0.0.1 (and vice versa).
+    var params = new URLSearchParams(location.search);
+    var host = location.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    var base = params.get("src") || location.protocol + "//" + host + ":" + location.port;
+    // ?feed=<url> overrides only data-src (e.g. ?feed=http://127.0.0.1:1 to see the error state).
+    document.getElementById("arena-journal-feed").dataset.src = params.get("feed") || base;
+    document.getElementById("cross-origin").textContent = "embed from " + base;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = base + "/embed/v1.js";
+    document.body.appendChild(s);
+
+    // ?tip=1: focus the first title with a tooltip once loaded (for screenshots of the anchored popover).
+    if (params.get("tip")) {
+      var timer = setInterval(function () {
+        var t = document.querySelector("#arena-journal-feed .thought-title[data-tooltip-id]");
+        if (!t) return;
+        clearInterval(timer);
+        t.scrollIntoView({ block: "center" });
+        t.focus();
+        // Record what happened for headless checks (data-probe on <body>).
+        setTimeout(function () {
+          var tip = document.getElementById(t.dataset.tooltipId);
+          var a = t.getBoundingClientRect(), b = tip.getBoundingClientRect();
+          document.body.dataset.probe = JSON.stringify({
+            open: tip.matches(":popover-open") || !tip.hidden,
+            title: [Math.round(a.left), Math.round(a.top), Math.round(a.bottom)],
+            tip: [Math.round(b.left), Math.round(b.top), Math.round(b.bottom)]
+          });
+        }, 600);
+      }, 200);
+    }
+  })();
+</script>
+</body>
+</html>

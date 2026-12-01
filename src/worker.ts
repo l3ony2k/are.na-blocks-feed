@@ -2,6 +2,8 @@ import templateHtml from "../index.html";
 import styleCss from "../style.css";
 import themeJs from "../theme.js";
 import appJs from "../app.js";
+import embedJs from "../embed/v1.js";
+import embedTestHtml from "../embed-test.html";
 // @ts-ignore - WebP import handled by wrangler
 import ogImage from "../og.webp";
 import { escapeHtml, fetchChannelPage, renderBlocks } from "./render";
@@ -22,6 +24,12 @@ const STALE_SECONDS = 7 * 24 * 60 * 60;
 const BROWSER_HTML_MAX_AGE = 60;
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
+
+// The embed is loaded cross-origin by https://l3on.site/journal (see README "Embed").
+const CORS: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-expose-headers": "x-next-page, x-edge-cache",
+};
 
 // --- Static assets -----------------------------------------------------------
 
@@ -54,6 +62,31 @@ const TEMPLATE = templateHtml.replace(
   (_m: string, attr: string, path: string) => `${attr}="${path}?v=${ASSET_VERSIONS[path]}"`
 );
 
+// /embed/v1.js is referenced without a version, so browsers revalidate it (ETag) after an hour.
+// Requests carrying the current ?v=<hash> may be cached forever.
+const EMBED_VERSION = hashString(embedJs);
+const EMBED_ETAG = `"${EMBED_VERSION}"`;
+
+function serveEmbed(request: Request, url: URL): Response {
+  const headers: Record<string, string> = {
+    ...CORS,
+    "content-type": "application/javascript; charset=utf-8",
+    "cache-control":
+      url.searchParams.get("v") === EMBED_VERSION
+        ? IMMUTABLE
+        : "public, max-age=3600, stale-while-revalidate=86400",
+    etag: EMBED_ETAG,
+  };
+  if (request.headers.get("if-none-match") === EMBED_ETAG) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(embedJs, { headers });
+}
+
+function isLocalhost(url: URL): boolean {
+  return url.hostname === "localhost" || url.hostname === "127.0.0.1";
+}
+
 // --- Edge cache --------------------------------------------------------------
 
 type Rendered = { body: string; headers: Record<string, string> };
@@ -77,8 +110,14 @@ async function storeInCache(key: Request, rendered: Rendered): Promise<void> {
   await caches.default.put(key, response);
 }
 
-function toClientResponse(body: BodyInit | null, headers: Headers | Record<string, string>, cacheStatus: string) {
+function toClientResponse(
+  body: BodyInit | null,
+  headers: Headers | Record<string, string>,
+  cacheStatus: string,
+  extra?: Record<string, string>
+) {
   const out = new Headers(headers);
+  for (const [name, value] of Object.entries(extra || {})) out.set(name, value);
   out.delete("x-rendered-at");
   out.set("cache-control", `public, max-age=${BROWSER_HTML_MAX_AGE}`);
   out.set("x-edge-cache", cacheStatus);
@@ -94,7 +133,8 @@ async function serveCached(
   env: Env,
   ctx: ExecutionContext,
   path: string,
-  render: () => Promise<Rendered>
+  render: () => Promise<Rendered>,
+  extraHeaders?: Record<string, string>
 ): Promise<Response> {
   const key = cacheKey(new URL(request.url).origin, env, path);
   const cached = await caches.default.match(key);
@@ -113,12 +153,12 @@ async function serveCached(
       );
     }
 
-    return toClientResponse(cached.body, cached.headers, stale ? "STALE" : "HIT");
+    return toClientResponse(cached.body, cached.headers, stale ? "STALE" : "HIT", extraHeaders);
   }
 
   const fresh = await render();
   ctx.waitUntil(storeInCache(key, fresh));
-  return toClientResponse(fresh.body, fresh.headers, "MISS");
+  return toClientResponse(fresh.body, fresh.headers, "MISS", extraHeaders);
 }
 
 // --- Pages -------------------------------------------------------------------
@@ -180,6 +220,17 @@ export default {
       });
     }
 
+    if (url.pathname === "/embed/v1.js" || url.pathname === "/embed.js") {
+      return serveEmbed(request, url); // /embed.js: legacy alias kept for older host pages
+    }
+
+    // Local test page that mimics l3on.site/journal; never served in production.
+    if (url.pathname === "/embed-test" && isLocalhost(url)) {
+      return new Response(embedTestHtml, {
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
+
     if (url.pathname === "/") {
       try {
         return await serveCached(request, env, ctx, "/", () => renderHome(slug));
@@ -193,13 +244,20 @@ export default {
     if (pageMatch) {
       const pageNumber = Number(pageMatch[1]);
       if (pageNumber < 1 || pageNumber > MAX_PAGE) {
-        return new Response("Not found", { status: 404 });
+        return new Response("Not found", { status: 404, headers: CORS });
       }
       try {
-        return await serveCached(request, env, ctx, `/page/${pageNumber}`, () => renderFragment(slug, pageNumber));
+        return await serveCached(
+          request,
+          env,
+          ctx,
+          `/page/${pageNumber}`,
+          () => renderFragment(slug, pageNumber),
+          CORS
+        );
       } catch (error) {
         console.error("Failed to render page", pageNumber, error);
-        return new Response("Upstream error", { status: 502, headers: { "cache-control": "no-store" } });
+        return new Response("Upstream error", { status: 502, headers: { ...CORS, "cache-control": "no-store" } });
       }
     }
 

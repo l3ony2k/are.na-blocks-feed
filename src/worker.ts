@@ -6,7 +6,7 @@ import embedJs from "../embed/v1.js";
 import embedTestHtml from "../embed-test.html";
 // @ts-ignore - WebP import handled by wrangler
 import ogImage from "../og.webp";
-import { escapeHtml, fetchChannelPage, renderBlocks, renderRss } from "./render";
+import { escapeHtml, fetchChannelPage, renderBlocks, renderRss, toLatestItem } from "./render";
 
 type Env = {
   CHANNEL_SLUG: string;
@@ -215,6 +215,17 @@ async function renderFeed(slug: string, origin: string): Promise<Rendered> {
   };
 }
 
+// /latest.json?n=5 — newest blocks by creation time, for the l3on.site homepage.
+const LATEST_DEFAULT = 5;
+const LATEST_MAX = 20;
+
+async function renderLatest(slug: string, n: number): Promise<Rendered> {
+  // Ask for a few extra in case some blocks are kinds the page doesn't show.
+  const page = await fetchChannelPage(slug, 1, n + 5, "created_at_desc");
+  const body = JSON.stringify({ total: page.totalCount, items: page.blocks.slice(0, n).map(toLatestItem) });
+  return { body, headers: { "content-type": "application/json; charset=utf-8" } };
+}
+
 function homeErrorResponse(slug: string): Response {
   const message =
     `<div class="initial-error">Couldn't load the journal right now.<br><br>` +
@@ -267,6 +278,21 @@ export default {
       } catch (error) {
         console.error("Failed to render RSS", error);
         return new Response("Upstream error", { status: 502, headers: { "cache-control": "no-store" } });
+      }
+    }
+
+    if (url.pathname === "/latest.json") {
+      const raw = url.searchParams.get("n");
+      const parsed = raw === null ? LATEST_DEFAULT : Number(raw);
+      const n = Number.isInteger(parsed) ? Math.min(Math.max(parsed, 1), LATEST_MAX) : LATEST_DEFAULT;
+      try {
+        return await serveCached(request, env, ctx, `/latest.json?n=${n}`, () => renderLatest(slug, n), CORS);
+      } catch (error) {
+        console.error("Failed to render latest", error);
+        return new Response(JSON.stringify({ error: "upstream" }), {
+          status: 502,
+          headers: { ...CORS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        });
       }
     }
 

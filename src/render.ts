@@ -37,8 +37,11 @@ export type ChannelPage = {
   blocks: Block[];
   currentPage: number;
   totalPages: number;
+  totalCount: number;
   hasMorePages: boolean;
 };
+
+export type ChannelSort = "position_desc" | "created_at_desc";
 
 const str = (value: unknown): string => (typeof value === "string" ? value : "");
 
@@ -98,8 +101,13 @@ function normalizeBlock(raw: Raw): Block {
   };
 }
 
-export async function fetchChannelPage(slug: string, page: number, perPage: number): Promise<ChannelPage> {
-  const params = new URLSearchParams({ per: String(perPage), page: String(page), sort: "position_desc" });
+export async function fetchChannelPage(
+  slug: string,
+  page: number,
+  perPage: number,
+  sort: ChannelSort = "position_desc"
+): Promise<ChannelPage> {
+  const params = new URLSearchParams({ per: String(perPage), page: String(page), sort });
   const url = `${ARENA_API_BASE}/channels/${encodeURIComponent(slug)}/contents?${params}`;
   const response = await fetch(url, { headers: { Accept: "application/json" } });
 
@@ -112,8 +120,9 @@ export async function fetchChannelPage(slug: string, page: number, perPage: numb
 
   const blocks = (payload.data || [])
     .map(normalizeBlock)
-    .filter((block) => block.id && ALLOWED_KINDS.has(block.kind))
-    .sort((a, b) => b.position - a.position);
+    .filter((block) => block.id && ALLOWED_KINDS.has(block.kind));
+  // position_desc: keep the channel's manual order (pinned first). Other sorts keep the API order.
+  if (sort === "position_desc") blocks.sort((a, b) => b.position - a.position);
 
   const currentPage = typeof meta?.current_page === "number" ? meta.current_page : page;
   const totalPages = typeof meta?.total_pages === "number" ? meta.total_pages : currentPage;
@@ -122,6 +131,7 @@ export async function fetchChannelPage(slug: string, page: number, perPage: numb
     blocks,
     currentPage,
     totalPages,
+    totalCount: typeof meta?.total_count === "number" ? meta.total_count : 0,
     hasMorePages: meta?.has_more_pages != null ? !!meta.has_more_pages : currentPage < totalPages,
   };
 }
@@ -299,4 +309,60 @@ export function renderRss(blocks: Block[], info: FeedInfo): string {
     `</channel>` +
     `</rss>\n`
   );
+}
+
+// --- Latest (JSON for the l3on.site homepage) --------------------------------
+
+export type LatestItem = {
+  id: string;
+  datetime: string;
+  type: string;
+  title: string;
+  description: string;
+  text: string;
+  thumb: string | null;
+};
+
+const LATEST_TEXT_LENGTH = 120;
+
+function decodeEntities(value: string): string {
+  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === "#") {
+      const n = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return Number.isFinite(n) ? String.fromCodePoint(n) : match;
+    }
+    return named[code.toLowerCase()] ?? match;
+  });
+}
+
+// Plain text from Are.na's rendered HTML (its "plain" fields are Markdown source).
+function toPlainText(html: string, fallback: string): string {
+  const source = html
+    ? decodeEntities(html.replace(/<br\s*\/?>/gi, " ").replace(/<\/(p|li|blockquote|h\d)>/gi, " ").replace(/<[^>]*>/g, ""))
+    : fallback;
+  return source.replace(/\s+/g, " ").trim();
+}
+
+function truncate(text: string, max: number): string {
+  const chars = Array.from(text);
+  return chars.length > max ? `${chars.slice(0, max).join("").trimEnd()}…` : text;
+}
+
+// "2026-11-27 地下铁" → "地下铁", "260701 失去兴趣" → "失去兴趣", "2026-02-02" → "".
+export function stripLeadingDate(title: string): string {
+  return title.trim().replace(/^(\d{4}-\d{1,2}-\d{1,2}|\d{8}|\d{6})(?=\s|$)\s*/, "");
+}
+
+export function toLatestItem(block: Block): LatestItem {
+  const hasThumb = block.kind === "image" || block.kind === "link";
+  return {
+    id: block.id,
+    datetime: block.createdAt,
+    type: block.kind,
+    title: stripLeadingDate(block.title),
+    description: toPlainText(block.descriptionHtml, block.descriptionPlain),
+    text: block.kind === "text" ? truncate(toPlainText(block.textHtml, block.textPlain), LATEST_TEXT_LENGTH) : "",
+    thumb: hasThumb ? block.previewImage?.thumb || null : null,
+  };
 }

@@ -33,6 +33,15 @@ try {
     check(page.body.includes('class="thought-container"'), `/page/1 contains .thought-container [pass ${pass}]`);
   }
 
+  // l3on.site homepage reads /latest.json.
+  const latest = await get("/latest.json?n=5");
+  check(latest.res.status === 200, "GET /latest.json?n=5 -> 200", String(latest.res.status));
+  check(latest.res.headers.get("access-control-allow-origin") === "*", "/latest.json has CORS *");
+  let latestJson = null;
+  try { latestJson = JSON.parse(latest.body); } catch {}
+  check(!!latestJson && typeof latestJson.total === "number", "/latest.json has a numeric total");
+  check(!!latestJson && Array.isArray(latestJson.items) && latestJson.items.length === 5, "/latest.json has 5 items");
+
   const missing = await get("/page/0");
   check(missing.res.status === 404, "GET /page/0 -> 404", String(missing.res.status));
 } catch (error) {

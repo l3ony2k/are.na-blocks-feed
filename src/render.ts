@@ -159,7 +159,7 @@ function renderPlainText(text: string): string {
   return `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>`;
 }
 
-function renderContent(block: Block): string {
+export function renderContent(block: Block): string {
   const preview = block.previewImage;
   const display = preview?.display;
 
@@ -232,4 +232,71 @@ export function renderBlock(block: Block): string {
 
 export function renderBlocks(blocks: Block[]): string {
   return blocks.map(renderBlock).join("\n");
+}
+
+// --- RSS ---------------------------------------------------------------------
+
+export type FeedInfo = {
+  title: string;
+  description: string;
+  siteUrl: string; // e.g. https://thoughts.example.com/
+  feedUrl: string; // e.g. https://thoughts.example.com/rss
+};
+
+export function arenaBlockUrl(id: string): string {
+  return `https://www.are.na/block/${encodeURIComponent(id)}`;
+}
+
+function isoDayUtc(date: Date): string {
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+}
+
+function rssItemTitle(block: Block): string {
+  const title = block.title.trim();
+  if (title) return title;
+  const day = isoDayUtc(new Date(block.createdAt));
+  return day ? `untitled journal ${day}` : "untitled journal";
+}
+
+function renderRssItem(block: Block, info: FeedInfo): string {
+  const pageUrl = `${info.siteUrl}#${encodeURIComponent(block.id)}`;
+  const arenaUrl = arenaBlockUrl(block.id);
+  const created = new Date(block.createdAt);
+  const pubDate = Number.isNaN(created.getTime()) ? "" : `<pubDate>${created.toUTCString()}</pubDate>`;
+  const body =
+    renderContent(block) +
+    `<p><a href="${escapeHtml(pageUrl)}">View on the journal</a> · ` +
+    `<a href="${escapeHtml(arenaUrl)}">View on Are.na</a></p>`;
+
+  return (
+    `<item>` +
+    `<title>${escapeHtml(rssItemTitle(block))}</title>` +
+    `<link>${escapeHtml(pageUrl)}</link>` +
+    `<atom:link rel="related" href="${escapeHtml(arenaUrl)}"/>` +
+    `<guid isPermaLink="false">arena-block-${escapeHtml(block.id)}</guid>` +
+    pubDate +
+    `<description>${escapeHtml(body)}</description>` +
+    `</item>`
+  );
+}
+
+export function renderRss(blocks: Block[], info: FeedInfo): string {
+  const newest = blocks
+    .map((b) => new Date(b.createdAt))
+    .filter((d) => !Number.isNaN(d.getTime()))
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">` +
+    `<channel>` +
+    `<title>${escapeHtml(info.title)}</title>` +
+    `<link>${escapeHtml(info.siteUrl)}</link>` +
+    `<description>${escapeHtml(info.description)}</description>` +
+    `<atom:link href="${escapeHtml(info.feedUrl)}" rel="self" type="application/rss+xml"/>` +
+    (newest ? `<lastBuildDate>${newest.toUTCString()}</lastBuildDate>` : "") +
+    blocks.map((block) => renderRssItem(block, info)).join("") +
+    `</channel>` +
+    `</rss>\n`
+  );
 }

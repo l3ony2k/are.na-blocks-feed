@@ -1,84 +1,34 @@
 /* --- Color & Theme Variables --- */
+/* Each token holds its light and dark value once: light-dark() picks one from the
+   color-scheme in force. System follows the OS; html.theme-light / .theme-dark pin it. */
 :root {
-    /* Default to Light Theme Variables */
-    --bg-color: #f0f0f0;
-    --dot-color: #cacaca;
-    --text-color: #333;
-    --block-bg: #fff;
-    --block-border: #333333;
-    --header-bg: #f0f0f0;
-    --header-border: #333333;
-    --internal-border: #c4c4c4;
-    --internal-border-hover: #8f8f8f;
-    --button-bg: #ddd;
-    --button-hover: #ccc;
-    --link-color: #0077cc;
-    --meta-color: #555;
-    --shadow-color: rgba(0, 0, 0, 0.2);
-    --code-bg: #e9e9e9;
-    --code-border: #ddd;
+    color-scheme: light dark;
+
+    --bg-color: light-dark(#f0f0f0, #111);
+    --dot-color: light-dark(#cacaca, #333);
+    --text-color: light-dark(#333, #f0f0f0);
+    --block-bg: light-dark(#fff, #1e1e1e);
+    --block-border: light-dark(#333, #555);
+    --header-bg: light-dark(#f0f0f0, #1a1a1a);
+    /* Header/footer separators are the quieter internal line in light mode only. */
+    --header-border: light-dark(#c4c4c4, #444);
+    --internal-border: light-dark(#c4c4c4, #555);
+    --button-bg: light-dark(#ddd, #333);
+    --button-hover: light-dark(#ccc, #444);
+    --link-color: light-dark(#0077cc, #66b3ff);
+    --meta-color: light-dark(#555, #999);
+    --error-color: light-dark(#b03a3a, #e07a7a);
+    --shadow-color: light-dark(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.4));
+    --code-bg: light-dark(#e9e9e9, #2a2a2a);
+    --code-border: light-dark(#ddd, #444);
 }
 
-/* System-based Dark Mode */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg-color: #111;
-        --dot-color: #333;
-        --text-color: #f0f0f0;
-        --block-bg: #1e1e1e;
-        --block-border: #555;
-        --header-bg: #1a1a1a;
-        --header-border: #444;
-        --internal-border: #555;
-        --internal-border-hover: #555;
-        --button-bg: #333;
-        --button-hover: #444;
-        --link-color: #66b3ff;
-        --meta-color: #999;
-        --shadow-color: rgba(0, 0, 0, 0.4);
-        --code-bg: #2a2a2a;
-        --code-border: #444;
-    }
-}
-
-/* Explicit Light Mode - Use class on html element for global scope */
 html.theme-light {
-    --bg-color: #f0f0f0;
-    --dot-color: #cacaca;
-    --text-color: #333;
-    --block-bg: #fff;
-    --block-border: #333333;
-    --header-bg: #f0f0f0;
-    --header-border: #333333;
-    --internal-border: #c4c4c4;
-    --internal-border-hover: #8f8f8f;
-    --button-bg: #ddd;
-    --button-hover: #ccc;
-    --link-color: #0077cc;
-    --meta-color: #555;
-    --shadow-color: rgba(0, 0, 0, 0.2);
-    --code-bg: #e9e9e9;
-    --code-border: #ddd;
+    color-scheme: light;
 }
 
-/* Explicit Dark Mode - Use class on html element for global scope */
 html.theme-dark {
-    --bg-color: #111;
-    --dot-color: #333;
-    --text-color: #f0f0f0;
-    --block-bg: #1e1e1e;
-    --block-border: #555;
-    --header-bg: #1a1a1a;
-    --header-border: #444;
-    --internal-border: #555;
-    --internal-border-hover: #555;
-    --button-bg: #333;
-    --button-hover: #444;
-    --link-color: #66b3ff;
-    --meta-color: #999;
-    --shadow-color: rgba(0, 0, 0, 0.4);
-    --code-bg: #2a2a2a;
-    --code-border: #444;
+    color-scheme: dark;
 }
 
 /* --- General Body & Layout --- */
@@ -100,8 +50,20 @@ body {
     background-attachment: fixed;
     margin: 0;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     position: relative;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* --- Keyboard focus --- */
+:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.dropdown-item:focus-visible {
+    outline-offset: -2px;
 }
 
 /* --- Fixed Header & Buttons --- */
@@ -110,13 +72,13 @@ body {
     top: 0;
     left: 0;
     width: 100%;
-    height: 35px;
+    height: calc(35px + env(safe-area-inset-top));
     background-color: var(--header-bg);
     border-bottom: 1px solid var(--header-border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 10px;
+    padding: calc(5px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));
     z-index: 10;
 }
 
@@ -139,8 +101,17 @@ body {
     text-align: center;
 }
 
-#about-button:hover,
-.footer-button:hover {
+@media (hover: hover) {
+    #about-button:hover,
+    .footer-button:hover {
+        background-color: var(--button-hover);
+    }
+}
+
+#about-button:active,
+.footer-button:active,
+.dropdown-item:active,
+.link-button:active {
     background-color: var(--button-hover);
 }
 
@@ -195,8 +166,10 @@ body {
     white-space: nowrap;
 }
 
-.dropdown-item:hover {
-    background-color: var(--button-hover);
+@media (hover: hover) {
+    .dropdown-item:hover {
+        background-color: var(--button-hover);
+    }
 }
 
 .dropdown-item.active {
@@ -222,11 +195,11 @@ body {
 /* --- Main Scrolling Content Area --- */
 #content-area {
     position: absolute;
-    top: 35px;
-    bottom: 35px;
+    top: calc(35px + env(safe-area-inset-top));
+    bottom: calc(35px + env(safe-area-inset-bottom));
     left: 0;
     right: 0;
-    padding: 0 1em;
+    padding: 0 max(1em, env(safe-area-inset-right)) 0 max(1em, env(safe-area-inset-left));
     overflow-y: auto;
     overflow-x: hidden;
 }
@@ -237,7 +210,6 @@ body {
     max-width: 50em;
     margin: 0 auto;
     padding: 1.5em 0 0;
-    transition: max-width 0.3s ease;
     overflow-x: clip;
 }
 
@@ -314,7 +286,34 @@ html.layout-xwide .gutter-sizer {
 }
 
 #infinite-loader.error {
-    color: #d26464;
+    color: var(--error-color);
+}
+
+#filter-empty {
+    text-align: center;
+    padding: 3em 1em;
+    font-size: 0.9rem;
+    color: var(--meta-color);
+}
+
+#filter-empty[hidden] {
+    display: none;
+}
+
+.text-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin-left: 0.5em;
+    font: inherit;
+    color: var(--link-color);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .text-button:hover {
+        text-decoration: underline;
+    }
 }
 
 #pagination-sentinel {
@@ -334,7 +333,7 @@ html.layout-xwide .gutter-sizer {
     text-align: center;
     padding: 3em 1em;
     font-size: 0.9rem;
-    color: #d26464;
+    color: var(--error-color);
     line-height: 1.6;
 }
 
@@ -373,8 +372,10 @@ html.layout-xwide .gutter-sizer {
     text-decoration: none;
 }
 
-.thought-date a:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    .thought-date a:hover {
+        text-decoration: underline;
+    }
 }
 
 .thought-title {
@@ -436,8 +437,10 @@ html.layout-xwide .gutter-sizer {
     color: var(--link-color);
 }
 
-.tooltip-content a:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    .tooltip-content a:hover {
+        text-decoration: underline;
+    }
 }
 
 .thought-content {
@@ -500,9 +503,11 @@ html.layout-xwide .gutter-sizer {
     transition: background-color 0.2s ease;
 }
 
-.link-button:hover {
-    background-color: var(--button-hover);
-    text-decoration: none;
+@media (hover: hover) {
+    .link-button:hover {
+        background-color: var(--button-hover);
+        text-decoration: none;
+    }
 }
 
 /* --- Typographic Elements --- */
@@ -511,8 +516,10 @@ a {
     text-decoration: none;
 }
 
-a:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    a:hover {
+        text-decoration: underline;
+    }
 }
 
 strong {
@@ -542,7 +549,6 @@ pre {
 code {
     font-family: inherit;
     font-size: .85rem;
-    line-height: 0.5rem;
 }
 
 :not(pre)>code {
@@ -558,7 +564,7 @@ code {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 35px;
+    height: calc(35px + env(safe-area-inset-bottom));
     background-color: var(--header-bg);
     border-top: 1px solid var(--header-border);
     z-index: 10;
@@ -566,7 +572,7 @@ code {
     align-items: center;
     justify-content: space-between;
     font-size: 0.8em;
-    padding: 5px 10px;
+    padding: 5px max(10px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 
 /* --- Markdown contents --- */
@@ -583,6 +589,19 @@ ol {
 
 p {
     margin: 1em 0;
+}
+
+/* No lone word or character on the last line of a paragraph. */
+p,
+li,
+blockquote {
+    text-wrap: pretty;
+}
+
+/* An opening bracket at a line start drops its blank half (Chinese text). */
+:lang(zh) p,
+:lang(zh) li {
+    text-spacing-trim: trim-start;
 }
 
 hr {
@@ -639,42 +658,107 @@ img {
     scroll-padding-top: 1em;
 }
 
-/* --- Modal Styles --- */
+/* --- About window --- */
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background-color: rgba(0, 0, 0, 0.6);
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: 16px;
     z-index: 1001;
 }
 
-.modal-content {
+.window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 40em;
+    max-height: min(44em, calc(100dvh - 32px));
     background-color: var(--block-bg);
     border: 1px solid var(--block-border);
-    padding: 2em;
-    box-shadow: 3px 3px 5px var(--shadow-color);
-    max-width: 40em;
-    width: 90%;
-    position: relative;
+    box-shadow: 3px 3px 0 var(--shadow-color);
+    animation: window-in 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.modal-close {
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    font-size: 24px;
-    font-weight: bold;
-    cursor: pointer;
+@keyframes window-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .window {
+        animation: none;
+    }
+}
+
+.window-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 8px 0 12px;
+    background-color: var(--header-bg);
+    border-bottom: 1px solid var(--internal-border);
+    flex-shrink: 0;
+}
+
+.window-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.window-title {
+    flex: 1;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.window-control {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background-color: var(--button-bg);
+    border: 1px solid var(--internal-border);
     color: var(--text-color);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
 }
 
-.modal-content h2 {
+.window-control svg {
+    width: 14px;
+    height: 14px;
+}
+
+.window-control:active {
+    background-color: var(--button-hover);
+}
+
+.window-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 24px 24px;
+    line-height: 1.6;
+}
+
+.window-body > :first-child {
     margin-top: 0;
+}
+
+.window-body > :last-child {
+    margin-bottom: 0;
+}
+
+.window-body blockquote {
+    margin-bottom: 1em;
 }
 
 #modal-buttons {
@@ -696,27 +780,48 @@ img {
     transition: background-color 0.2s ease;
 }
 
-.modal-button:hover {
+.modal-button:active {
     background-color: var(--button-hover);
-    text-decoration: none;
 }
 
-/* Header/footer separators are internal in light mode only. */
-body[data-theme="light"] #header-bar {
-    border-bottom-color: var(--internal-border);
+.window-statusbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 12px;
+    background-color: var(--header-bg);
+    border-top: 1px solid var(--internal-border);
+    color: var(--meta-color);
+    font-size: 12px;
+    flex-shrink: 0;
 }
 
-body[data-theme="light"] #footer-bar {
-    border-top-color: var(--internal-border);
+.window-statusbar a {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
 }
 
-@media (prefers-color-scheme: light) {
-    body[data-theme="system"] #header-bar {
-        border-bottom-color: var(--internal-border);
+@media (hover: hover) {
+    .window-control:hover {
+        background-color: var(--button-hover);
     }
 
-    body[data-theme="system"] #footer-bar {
-        border-top-color: var(--internal-border);
+    .modal-button:hover {
+        background-color: var(--button-hover);
+        text-decoration: none;
+    }
+
+    .window-statusbar a:hover {
+        color: var(--text-color);
+    }
+}
+
+@media (max-width: 480px) {
+    .window-body {
+        padding: 16px;
     }
 }
 
@@ -726,12 +831,6 @@ body[data-theme="light"] #footer-bar {
 * {
     scrollbar-width: thin;
     scrollbar-color: var(--block-border) var(--bg-color);
-}
-
-/* Dark modes supported by this project */
-body[data-theme="dark"],
-html.theme-dark {
-    color-scheme: dark;
 }
 
 /* WebKit */

@@ -75,6 +75,10 @@ bunx wrangler deploy
 4. **Static Assets**: CSS and JS are served with immutable cache headers and a content hash in the URL (`/app.js?v=…`), so changes reach browsers right after a deploy
 5. **Theme**: JavaScript handles system/light/dark theme switching with localStorage persistence
 
+## RSS
+
+`/rss` (also `/rss.xml` and `/feed`) returns an RSS 2.0 feed of the newest 40 blocks, cached like the page. Each item links to the block on the page (`/#<id>`) and to its Are.na block page. Blocks without a title are named `untitled journal YYYY-MM-DD`. The feed title and description come from the `og:title` and `og:description` tags in `index.html`.
+
 ## Embed
 
 > **`/embed/v1.js` and `/page/:n` (with CORS) are used by https://l3on.site/journal — do not remove.**

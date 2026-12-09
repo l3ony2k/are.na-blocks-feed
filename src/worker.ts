@@ -6,7 +6,7 @@ import embedJs from "../embed/v1.js";
 import embedTestHtml from "../embed-test.html";
 // @ts-ignore - WebP import handled by wrangler
 import ogImage from "../og.webp";
-import { escapeHtml, fetchChannelPage, renderBlocks } from "./render";
+import { escapeHtml, fetchChannelPage, renderBlocks, renderRss } from "./render";
 
 type Env = {
   CHANNEL_SLUG: string;
@@ -194,6 +194,27 @@ async function renderFragment(slug: string, pageNumber: number): Promise<Rendere
   };
 }
 
+// The feed title/description follow the page's Open Graph tags in index.html.
+function metaContent(property: string, fallback: string): string {
+  const match = templateHtml.match(new RegExp(`<meta property="${property}" content="([^"]*)"`));
+  return match ? match[1] : fallback;
+}
+const FEED_TITLE = metaContent("og:title", "Journal");
+const FEED_DESCRIPTION = metaContent("og:description", "");
+
+async function renderFeed(slug: string, origin: string): Promise<Rendered> {
+  const page = await fetchChannelPage(slug, 1, PAGE_SIZE);
+  return {
+    body: renderRss(page.blocks, {
+      title: FEED_TITLE,
+      description: FEED_DESCRIPTION,
+      siteUrl: `${origin}/`,
+      feedUrl: `${origin}/rss`,
+    }),
+    headers: { "content-type": "application/rss+xml; charset=utf-8" },
+  };
+}
+
 function homeErrorResponse(slug: string): Response {
   const message =
     `<div class="initial-error">Couldn't load the journal right now.<br><br>` +
@@ -237,6 +258,15 @@ export default {
       } catch (error) {
         console.error("Failed to render home", error);
         return homeErrorResponse(slug);
+      }
+    }
+
+    if (url.pathname === "/rss" || url.pathname === "/rss.xml" || url.pathname === "/feed") {
+      try {
+        return await serveCached(request, env, ctx, "/rss", () => renderFeed(slug, url.origin), CORS);
+      } catch (error) {
+        console.error("Failed to render RSS", error);
+        return new Response("Upstream error", { status: 502, headers: { "cache-control": "no-store" } });
       }
     }
 

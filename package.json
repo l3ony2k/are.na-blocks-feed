@@ -4,14 +4,13 @@
   "description": "A page of Leon's thoughts connected to Are.na channel",
   "main": "src/worker.ts",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "build:dev-bundle": "wrangler deploy --dry-run --outdir .wrangler/tmp-bundle",
-    "dev:prebuilt": "wrangler dev --no-bundle .wrangler/tmp-bundle/worker.js --port 8787 --show-interactive-dev-session=false",
+    "dev": "cf dev",
+    "deploy": "cf deploy",
     "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
-    "wrangler": "^4.70.0"
+    "cf": "^1.1.0",
+    "wrangler": "^4.176.0"
   },
   "keywords": [
     "cloudflare",
@@ -19,5 +18,10 @@
     "arena"
   ],
   "author": "Leon",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "d3-force": "^3.0.1",
+    "masonry-layout": "^4.2.2"
+  },
+  "type": "module"
 }

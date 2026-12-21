@@ -12,15 +12,24 @@ I created Are.na Blocks Feed to get the best of both worlds: the simple, readabl
 
 ```
 ├── src/
-│   ├── worker.ts     # Main Cloudflare Worker script
+│   ├── worker.ts     # Routes, edge cache, page shell, cron entry
+│   ├── render.ts     # Are.na fetch + card/RSS/latest rendering (used by /all, /page/:n, /rss, /latest.json)
+│   ├── journal.ts    # KV snapshot of the whole channel, dates, embeddings and related entries
+│   ├── pages.ts      # Index, entry and calendar pages
+│   ├── graph.ts      # Related-entry graphs: server-side layout (entry) and data (calendar)
 │   └── types.d.ts    # TypeScript type declarations
 ├── index.html        # HTML template
 ├── style.css         # Styles with CSS custom properties
-├── theme.js          # Theme toggle (and other) functionality
+├── theme.js          # Every page: theme, Settings menu, About window
+├── title.js          # Every page: the header title's "cd ~" hover
+├── app.js            # /all only: infinite scroll, columns, filter, title cards, entry window
+├── pages.js          # Standalone pages: calendar day picking, loads the graph scripts when near
+├── graph.js          # Graph interaction (drag, zoom, hover); with d3-force, loaded on demand
 ├── embed/v1.js       # Embed script, logic only (/embed/v1.js, used by l3on.site/journal)
 ├── embed-test.html   # Local embed test page (/embed-test, localhost only)
 ├── scripts/smoke.mjs # Smoke test: npm run smoke [-- <base-url>]
-├── wrangler.toml     # Cloudflare Worker configuration
+├── cloudflare.config.ts  # Worker configuration (cf CLI): vars, KV, AI, cron
+├── wrangler.config.ts    # Module rules used by the bundler (text/data imports)
 └── README.md
 ```
 
@@ -30,26 +39,48 @@ I created Are.na Blocks Feed to get the best of both worlds: the simple, readabl
 
 1. Clone the repository:
 2. Install dependencies:
-3. Configure your Are.na channel in `wrangler.toml`:
+3. Configure your Are.na channel in `cloudflare.config.ts`:
 
-```toml
-[vars]
-CHANNEL_SLUG = "your-channel-slug"
+```ts
+CHANNEL_SLUG: bindings.text("your-channel-slug"),
 ```
+
+4. Create a KV namespace (`cf kv namespaces create`) and put its id in the `JOURNAL` binding.
 
 ### Deployment
 
 Deploy to Cloudflare Workers:
 
 ```bash
-bunx wrangler deploy
+cf deploy
 ```
 
 ## Configuration
 
 ### Environment Variables
 
-- `CHANNEL_SLUG`: Your Are.na channel slug (set in `wrangler.toml`)
+- `CHANNEL_SLUG`: Your Are.na channel slug (set in `cloudflare.config.ts`)
+- `JOURNAL`: KV namespace for the channel snapshot, embeddings and related entries
+- `AI`: Workers AI, for `@cf/baai/bge-m3` embeddings
+
+### Pages and sync
+
+| Route | What it is |
+|---|---|
+| `/` | Index: on this day, the past year as a heatmap, every entry as one line |
+| `/all` | The original card feed (filter, columns, infinite scroll over `/page/:n`) |
+| `/entry/:id` | One entry, with prev/next and related entries |
+| `/calendar` | One heatmap per year; pick a day to list its entries |
+| `/random` | Redirects to a random entry |
+
+`/`, `/entry/:id`, `/calendar` and `/random` read a KV snapshot of the whole channel. A cron runs every 10 minutes and does one kind of work per run, to stay inside the free plan's 10ms CPU:
+
+- if the channel changed (its `updated_at` or number of contents), or 6 hours have passed, it re-syncs the snapshot;
+- otherwise it embeds the next 6 queued entries with bge-m3 and updates every entry's top-5 related list incrementally.
+
+An entry's date is the date in its title if it has one (`2026-11-27 …`, `260701 …`, `… 26.6.9`), otherwise the time it was added to the channel. All dates are UTC+8.
+
+Old `/#<block id>` links (RSS items) are redirected to `/entry/<block id>` in the browser. `/page/:n`, `/latest.json`, `/rss` and `/embed/v1.js` still read Are.na directly and are unchanged.
 
 ### Are.na Setup
 
@@ -72,7 +103,7 @@ bunx wrangler deploy
 1. **Server-side fetching**: The Worker reads paginated blocks from `https://api.are.na/v3/channels/{slug}/contents`. The browser never talks to Are.na directly.
 2. **Server-side rendering**: `src/render.ts` turns blocks into HTML. `/` returns the full page with the first 40 blocks; `/page/{n}` returns an HTML fragment for infinite scroll (the next page number is in the `x-next-page` header).
 3. **Edge caching**: Rendered pages are stored in the Cloudflare Cache API (stale-while-revalidate): fresh for 5 minutes, then served stale while a background refresh runs. Cache keys include the deployment version, so a deploy never serves HTML from old code. Requires a custom domain (the Cache API does nothing on `*.workers.dev`). Check the `x-edge-cache` response header for `HIT` / `STALE` / `MISS`.
-4. **Static Assets**: CSS and JS are served with immutable cache headers and a content hash in the URL (`/app.js?v=…`), so changes reach browsers right after a deploy
+4. **Static Assets**: CSS and JS are served with immutable cache headers and a content hash in the URL (`/app.js?v=…`), so changes reach browsers right after a deploy. Third-party code (d3-force, Masonry.js) is served the same way from `node_modules`, and loaded only when needed: the graph scripts when a graph nears the screen, Masonry.js only for Wide/XWide in browsers without native masonry (`display: grid-lanes`)
 5. **Theme**: JavaScript handles system/light/dark theme switching with localStorage persistence
 
 ## RSS
@@ -165,7 +196,8 @@ The response header `x-next-page` holds the next page number (empty on the last 
 ### Testing
 
 ```bash
-npx wrangler dev --port 8790 --ip 127.0.0.1
+npm run dev -- -- --port 8790 --ip 127.0.0.1 --test-scheduled
+# curl "http://localhost:8790/__scheduled?cron=*/10+*+*+*+*" runs one sync step
 # open http://localhost:8790/embed-test  (only served on localhost; mimics l3on.site/journal with example
 #   host CSS, loads the embed from 127.0.0.1 so the request is cross-origin; ?feed=http://127.0.0.1:1 shows the error state)
 npm run smoke -- http://localhost:8790      # or: npm run smoke -- https://journal.lok.computer

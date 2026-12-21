@@ -15,6 +15,8 @@
     --internal-border: light-dark(#c4c4c4, #555);
     --button-bg: light-dark(#ddd, #333);
     --button-hover: light-dark(#ccc, #444);
+    /* Rows, cards and inline links: a quieter fill than buttons, as on l3on.site. */
+    --row-hover: light-dark(#e8e8e8, #2a2a2a);
     --link-color: light-dark(#0077cc, #66b3ff);
     --meta-color: light-dark(#555, #999);
     --error-color: light-dark(#b03a3a, #e07a7a);
@@ -36,8 +38,19 @@ html.theme-dark {
     box-sizing: border-box;
 }
 
+/*
+ * The root viewport is the only vertical scroller (as on l3on.site). The fixed bars sit on top;
+ * #content-area pads itself clear of them, and scroll-padding keeps anchors, focus and
+ * scrollIntoView() from landing under a bar.
+ */
 html {
-    height: 100%;
+    scroll-padding-top: calc(35px + env(safe-area-inset-top) + 1em);
+    scroll-padding-bottom: calc(35px + env(safe-area-inset-bottom) + 1em);
+}
+
+/* Freeze the page behind the About and entry windows */
+html:has(#about-modal[style*="flex"]),
+html:has(#entry-modal[style*="flex"]) {
     overflow: hidden;
 }
 
@@ -49,10 +62,8 @@ body {
     background-size: 20px 20px;
     background-attachment: fixed;
     margin: 0;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -85,6 +96,106 @@ body {
 #profile-name {
     font-size: 18px;
     font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+}
+
+#profile-name:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: 2px;
+}
+
+/*
+ * Title hover (title.js, ported from the l3on.site theme): "Leon's Journal" turns into "❯ cd ~".
+ * Every layer sits in one grid cell, so the width never changes.
+ */
+.t-fx {
+    display: grid;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.t-fx > * {
+    grid-area: 1 / 1;
+    align-self: center;
+}
+
+.t-fx .t-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.t-fx b {
+    color: var(--link-color);
+    font-weight: inherit;
+}
+
+.t-fx .t-cur {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 0.12em;
+    vertical-align: -0.17em;
+    background: currentColor;
+    animation: t-blink 1.05s steps(1) infinite;
+}
+
+@keyframes t-blink {
+    50% { opacity: 0; }
+}
+
+.t-fx .t-name,
+.t-fx .t-cmd {
+    visibility: hidden;
+    transition:
+        transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+        opacity 0.28s;
+}
+
+.t-fx:is([data-mode="up"], [data-mode="down"]) .t-live {
+    visibility: hidden;
+}
+
+.t-fx:is([data-mode="up"], [data-mode="down"]) :is(.t-name, .t-cmd) {
+    visibility: visible;
+}
+
+.t-fx .t-cmd {
+    opacity: 0;
+    transform: translateY(100%);
+}
+
+.t-fx[data-mode="down"] .t-cmd {
+    transform: translateY(-100%);
+}
+
+.t-fx[data-on] .t-cmd {
+    opacity: 1;
+    transform: none;
+}
+
+.t-fx[data-on][data-mode="up"] .t-name {
+    opacity: 0;
+    transform: translateY(-100%);
+}
+
+.t-fx[data-on][data-mode="down"] .t-name {
+    opacity: 0;
+    transform: translateY(100%);
+}
+
+.t-fx.t-nt * {
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .t-fx * {
+        transition: none !important;
+        animation: none !important;
+    }
 }
 
 #about-button,
@@ -177,6 +288,21 @@ body {
     color: var(--bg-color);
 }
 
+/* Filter is a checklist: a small box before each item, filled when checked */
+.dropdown-check::before {
+    content: "";
+    display: inline-block;
+    width: 0.65em;
+    height: 0.65em;
+    margin-right: 0.6em;
+    border: 1px solid currentColor;
+    vertical-align: -0.02em;
+}
+
+.dropdown-check.active::before {
+    background-color: currentColor;
+}
+
 .dropdown-section-label {
     font-size: 11px;
     color: var(--meta-color);
@@ -194,14 +320,9 @@ body {
 
 /* --- Main Scrolling Content Area --- */
 #content-area {
-    position: absolute;
-    top: calc(35px + env(safe-area-inset-top));
-    bottom: calc(35px + env(safe-area-inset-bottom));
-    left: 0;
-    right: 0;
-    padding: 0 max(1em, env(safe-area-inset-right)) 0 max(1em, env(safe-area-inset-left));
-    overflow-y: auto;
-    overflow-x: hidden;
+    padding: calc(35px + env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) calc(35px + env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left));
+    /* clip, not hidden: hidden would turn this back into a scroll container */
+    overflow-x: clip;
 }
 
 /* Inner content container for centering and max-width */
@@ -210,7 +331,8 @@ body {
     max-width: 50em;
     margin: 0 auto;
     padding: 1.5em 0 0;
-    overflow-x: clip;
+    /* No clipping here: #content-area already clips sideways and its padding leaves room for
+       focus rings on the cards' edges (a clip here cut them off). */
 }
 
 html.layout-wide .content-inner {
@@ -256,6 +378,41 @@ html.layout-xwide .gutter-sizer {
 }
 
 
+
+/* Native masonry (CSS Grid Lanes; Safari 26.4+ so far). app.js then skips Masonry.js, and the
+   rules above stay as the fallback for other browsers. Order and placement match Masonry.js:
+   each card goes to the shortest column. */
+@supports (display: grid-lanes) {
+    html.layout-wide .content-inner,
+    html.layout-xwide .content-inner {
+        display: grid-lanes;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.5em;
+    }
+
+    html.layout-xwide .content-inner {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    html.layout-wide .content-inner .thought-container,
+    html.layout-xwide .content-inner .thought-container {
+        width: auto;
+    }
+
+    html.layout-wide .grid-sizer,
+    html.layout-wide .gutter-sizer,
+    html.layout-xwide .grid-sizer,
+    html.layout-xwide .gutter-sizer {
+        display: none;
+    }
+
+    @media (max-width: 768px) {
+        html.layout-wide .content-inner,
+        html.layout-xwide .content-inner {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
 
 /* On smaller screens, force single column regardless of layout setting */
 @media (max-width: 768px) {
@@ -312,7 +469,7 @@ html.layout-xwide .gutter-sizer {
 
 @media (hover: hover) {
     .text-button:hover {
-        text-decoration: underline;
+        background-color: var(--row-hover);
     }
 }
 
@@ -321,14 +478,7 @@ html.layout-xwide .gutter-sizer {
     height: 1px;
 }
 
-/* Initial loading / error state */
-.initial-loader {
-    text-align: center;
-    padding: 3em 1em;
-    font-size: 0.9rem;
-    color: var(--meta-color);
-}
-
+/* Error state */
 .initial-error {
     text-align: center;
     padding: 3em 1em;
@@ -348,9 +498,15 @@ html.layout-xwide .gutter-sizer {
     display: none;
 }
 
-.thought-container:target {
+/* The card you came back to (app.js); fades once you do something */
+.thought-container.is-target {
     outline: 2px solid var(--link-color);
     outline-offset: 4px;
+    transition: outline-color 0.4s ease;
+}
+
+.thought-container.is-target-out {
+    outline-color: transparent;
 }
 
 .thought-header {
@@ -374,7 +530,7 @@ html.layout-xwide .gutter-sizer {
 
 @media (hover: hover) {
     .thought-date a:hover {
-        text-decoration: underline;
+        background-color: var(--row-hover);
     }
 }
 
@@ -439,7 +595,7 @@ html.layout-xwide .gutter-sizer {
 
 @media (hover: hover) {
     .tooltip-content a:hover {
-        text-decoration: underline;
+        background-color: var(--row-hover);
     }
 }
 
@@ -517,8 +673,10 @@ a {
 }
 
 @media (hover: hover) {
-    a:hover {
-        text-decoration: underline;
+    /* Classed links (buttons, cells, rows) style their own hover. */
+    /* The header title has its own hover (title.js), so no fill there. */
+    a:not([class]):not(#profile-name):hover {
+        background-color: var(--row-hover);
     }
 }
 
@@ -630,20 +788,6 @@ hr {
     border: 0;
 }
 
-.media-title {
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 0.5em;
-    color: var(--text-color);
-}
-
-.media-description {
-    font-size: 0.9rem;
-    color: var(--meta-color);
-    margin-bottom: 1em;
-    line-height: 1.5;
-}
-
 /* Responsive images */
 img {
     max-width: 100%;
@@ -651,11 +795,6 @@ img {
     /* Force images to fill their container width for consistent Masonry sizing */
     height: auto;
     display: block;
-}
-
-/* --- Scroll offset for anchors to account for fixed header --- */
-#content-area {
-    scroll-padding-top: 1em;
 }
 
 /* --- About window --- */
@@ -668,6 +807,10 @@ img {
     align-items: center;
     padding: 16px;
     z-index: 1001;
+}
+
+.window:focus {
+    outline: none;
 }
 
 .window {
@@ -825,75 +968,45 @@ img {
     }
 }
 
-/* --- Scrollbar Styling (ported) --- */
-
-/* Global defaults */
-* {
+/* --- Scrollbars, as on l3on.site (theme sections 1 and 12) ---
+ * Thin, grey thumb on the page background; turns to the text colour on hover.
+ * Only the real scrollers opt in to `scrollbar-width`/`scrollbar-color`: in Chrome these
+ * standard properties override the ::-webkit-scrollbar rules for that element.
+ * Thumbs stay square: the site has no rounded corners anywhere.
+ */
+html,
+.window-body {
     scrollbar-width: thin;
-    scrollbar-color: var(--block-border) var(--bg-color);
+    scrollbar-color: var(--internal-border) var(--bg-color);
 }
 
-/* WebKit */
-*::-webkit-scrollbar {
+/* Small scrollers inside a card (like l3on.site's code blocks): track matches the card */
+.heatmap-card {
+    scrollbar-width: thin;
+    scrollbar-color: var(--internal-border) var(--block-bg);
+}
+
+::-webkit-scrollbar {
     width: 8px;
     height: 8px;
 }
 
-*::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
     background: var(--bg-color);
 }
 
-*::-webkit-scrollbar-thumb {
-    background: var(--block-border);
-    /* no border-radius per project rule */
+::-webkit-scrollbar-thumb {
+    background-color: var(--internal-border);
 }
 
-*::-webkit-scrollbar-thumb:hover {
-    background: var(--text-color);
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-color);
 }
 
-*::-webkit-scrollbar-corner {
-    background: var(--bg-color);
-}
-
-/* Scoped to main scroll containers */
-#content-area,
-.scrollable-area,
-.window-content-area {
-    scrollbar-width: thin;
-    scrollbar-color: var(--block-border) var(--bg-color);
-}
-
-#content-area::-webkit-scrollbar,
-.scrollable-area::-webkit-scrollbar,
-.window-content-area::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-#content-area::-webkit-scrollbar-track,
-.scrollable-area::-webkit-scrollbar-track,
-.window-content-area::-webkit-scrollbar-track {
-    background: var(--bg-color);
-}
-
-#content-area::-webkit-scrollbar-thumb,
-.scrollable-area::-webkit-scrollbar-thumb,
-.window-content-area::-webkit-scrollbar-thumb {
-    background: var(--block-border);
-    /* no border-radius per project rule */
-}
-
-#content-area::-webkit-scrollbar-thumb:hover,
-.scrollable-area::-webkit-scrollbar-thumb:hover,
-.window-content-area::-webkit-scrollbar-thumb:hover {
-    background: var(--text-color);
-}
-
-#content-area::-webkit-scrollbar-corner,
-.scrollable-area::-webkit-scrollbar-corner,
-.window-content-area::-webkit-scrollbar-corner {
-    background: var(--bg-color);
+.heatmap-card::-webkit-scrollbar-track,
+.heatmap-card::-webkit-scrollbar-corner {
+    background: var(--block-bg);
 }
 
 body {
@@ -908,5 +1021,679 @@ body {
     ::-moz-selection {
         background-color: var(--text-color);
         color: var(--bg-color);
+    }
+}
+
+/* ==========================================================================
+   Standalone pages: index (/), entry (/entry/:id), calendar, and the footer nav.
+   New class names only, so the feed cards and the embed are unaffected.
+   ========================================================================== */
+
+.footer-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.footer-link {
+    background-color: var(--button-bg);
+    border: 1px solid var(--internal-border);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: normal;
+    padding: 4px 10px;
+    text-decoration: none;
+    white-space: nowrap;
+    user-select: none;
+    transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+    .footer-link:hover {
+        background-color: var(--button-hover);
+    }
+}
+
+.footer-link:active {
+    background-color: var(--button-hover);
+}
+
+.footer-link.current {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+    border-color: var(--text-color);
+}
+
+.footer-link.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+@media (max-width: 480px) {
+    .nav-word {
+        display: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .footer-group {
+        gap: 4px;
+    }
+
+    #footer-bar .footer-link,
+    #footer-bar .footer-button {
+        padding: 4px 6px;
+        font-size: 13px;
+    }
+}
+
+.page-inner {
+    max-width: 50em;
+    margin: 0 auto;
+    padding: 1.5em 0 3em;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5em;
+}
+
+.section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin-bottom: 0.75em;
+}
+
+.section-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.section-meta {
+    display: flex;
+    gap: 1em;
+    font-size: 0.8rem;
+    color: var(--meta-color);
+}
+
+/* --- On this day --- */
+
+.otd-grid {
+    display: grid;
+    /* auto-fill keeps one or two cards at a third of the width instead of stretching */
+    grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr));
+    gap: 1em;
+}
+
+.otd-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4em;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.otd-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    font-size: 0.8rem;
+    color: var(--meta-color);
+}
+
+.otd-title {
+    /* No bold inside cards: colour carries the hierarchy (title = text, the rest = meta). */
+    font-weight: 400;
+    color: var(--text-color);
+}
+
+.otd-excerpt {
+    font-size: 0.85rem;
+    color: var(--meta-color);
+}
+
+@media (hover: hover) {
+    .otd-card:hover {
+        background-color: var(--row-hover);
+    }
+}
+
+/* --- Heatmap --- */
+
+.page-inner > *,
+.page-section {
+    min-width: 0;
+}
+
+.heatmap-card {
+    overflow-x: auto;
+}
+
+.heatmap {
+    --cell-gap: 3px;
+    min-width: calc(var(--weeks) * 9px);
+}
+
+.hm-months,
+.hm-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+    column-gap: var(--cell-gap);
+}
+
+.hm-months {
+    height: 1.4em;
+    font-size: 11px;
+    color: var(--meta-color);
+}
+
+.hm-month {
+    grid-row: 1;
+    white-space: nowrap;
+}
+
+.hm-grid {
+    grid-template-rows: repeat(7, auto);
+    grid-auto-flow: column;
+    row-gap: var(--cell-gap);
+}
+
+.hm-cell {
+    display: block;
+    aspect-ratio: 1;
+    border: 1px solid transparent;
+}
+
+.hm-cell.l0 {
+    background-color: var(--block-bg);
+    border-color: var(--internal-border);
+}
+
+.hm-cell.l1 {
+    background-color: color-mix(in srgb, var(--text-color) 35%, var(--block-bg));
+}
+
+.hm-cell.l2 {
+    background-color: color-mix(in srgb, var(--text-color) 60%, var(--block-bg));
+}
+
+.hm-cell.l3 {
+    background-color: var(--text-color);
+}
+
+.hm-cell.hm-out {
+    border-color: color-mix(in srgb, var(--internal-border) 40%, transparent);
+}
+
+.hm-cell.hm-none {
+    visibility: hidden;
+}
+
+.hm-cell.hm-today {
+    outline: 2px solid var(--link-color);
+    outline-offset: 0;
+}
+
+a.hm-cell:focus-visible,
+.hm-cell.is-selected {
+    outline: 2px solid var(--link-color);
+    outline-offset: 1px;
+}
+
+/* --- Entry lists --- */
+
+.entry-index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+}
+
+/* Same card as the feed's .thought-content */
+.entry-row {
+    display: grid;
+    /* Date column is exactly as wide as the date needs */
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    gap: 1.5em;
+    align-items: baseline;
+    padding: 0.75em 1em;
+    background-color: var(--block-bg);
+    border: 1px solid var(--block-border);
+    box-shadow: 3px 3px 5px var(--shadow-color);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+    .entry-row:hover {
+        background-color: var(--row-hover);
+    }
+}
+
+/* Its dot is hovered in the graph above */
+.entry-row.is-linked {
+    background-color: var(--row-hover);
+}
+
+.row-date,
+.row-kind {
+    font-size: 0.8rem;
+    color: var(--meta-color);
+    white-space: nowrap;
+}
+
+.row-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.row-title,
+.row-excerpt {
+    line-height: 1.5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row-title {
+    /* No bold inside cards: colour carries the hierarchy (title = text, the rest = meta). */
+    font-weight: 400;
+    color: var(--text-color);
+}
+
+.row-excerpt {
+    font-size: 0.8rem;
+    color: var(--meta-color);
+}
+
+@media (max-width: 560px) {
+    .entry-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.1em 1em;
+    }
+
+    .row-date {
+        grid-column: 1;
+    }
+
+    .row-main {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .row-kind {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
+/* --- Entry page --- */
+
+.entry-head {
+    margin-bottom: 0.75em;
+}
+
+.entry-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1em;
+    font-size: 0.8rem;
+    color: var(--meta-color);
+}
+
+.entry-title {
+    margin: 0.3em 0 0;
+    font-size: 1.4rem;
+    line-height: 1.35;
+}
+
+.entry-body img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+.entry-description {
+    margin-top: 1em;
+    font-size: 0.9rem;
+    color: var(--meta-color);
+}
+
+.entry-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.75em;
+    font-size: 0.8rem;
+}
+
+.entry-foot a {
+    color: var(--meta-color);
+}
+
+.page-empty {
+    text-align: center;
+    padding-top: 4em;
+}
+
+/* --- Calendar day lists --- */
+
+.day-panel {
+    display: none;
+}
+
+.day-panels:not(.has-selection) .day-panel:target,
+.day-panels:not(.has-selection):not(:has(.day-panel:target)) .day-panel.is-default,
+.day-panels.has-selection .day-panel.is-selected {
+    display: block;
+}
+
+/* --- Entry prev / next --- */
+
+.entry-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1em;
+}
+
+.entry-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+    min-width: 0;
+    padding: 0.75em 1em;
+    background-color: var(--block-bg);
+    border: 1px solid var(--block-border);
+    box-shadow: 3px 3px 5px var(--shadow-color);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.entry-pager-link.is-empty {
+    visibility: hidden;
+}
+
+.entry-pager-link.is-next {
+    text-align: right;
+}
+
+.entry-pager-link.is-next .entry-pager-meta {
+    flex-direction: row-reverse;
+}
+
+.entry-pager-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2em 1em;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    color: var(--meta-color);
+}
+
+.entry-pager-title {
+    font-weight: 400;
+    color: var(--text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    a.entry-pager-link:hover {
+        background-color: var(--row-hover);
+    }
+}
+
+/* --- Related-entry graphs (src/graph.ts, graph.js) --- */
+
+.graph {
+    position: relative;
+    margin: 0 0 1em;
+    background-color: var(--block-bg);
+    border: 1px solid var(--block-border);
+    box-shadow: 3px 3px 5px var(--shadow-color);
+}
+
+.graph svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    /* one finger scrolls the page; graph.js handles the two-finger pinch */
+    touch-action: pan-x pan-y;
+}
+
+.graph.is-zoomed svg {
+    cursor: grab;
+}
+
+.graph.is-panning svg {
+    cursor: grabbing;
+}
+
+.graph-controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+}
+
+.graph-control {
+    min-width: 26px;
+    height: 24px;
+    padding: 0 6px;
+    background-color: var(--button-bg);
+    border: 1px solid var(--internal-border);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+    .graph-control:hover {
+        background-color: var(--button-hover);
+    }
+}
+
+.g-edge {
+    stroke: var(--text-color);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    /* more similar, more solid */
+    opacity: calc(0.12 + (var(--s, 0.5) - 0.5) * 0.6);
+    transition: opacity 0.2s ease;
+}
+
+.g-edge.d1 {
+    opacity: calc(0.25 + (var(--s, 0.5) - 0.5) * 0.8);
+}
+
+.g-node {
+    cursor: pointer;
+    touch-action: none;
+    outline: none;
+    -webkit-user-drag: none;
+}
+
+.g-node circle {
+    fill: var(--text-color);
+    transition: opacity 0.2s ease, fill 0.2s ease;
+}
+
+/* Local graph: the further out, the fainter */
+.g-node.d1 circle {
+    fill: color-mix(in srgb, var(--text-color) 70%, var(--block-bg));
+}
+
+.g-node.d2 circle {
+    fill: color-mix(in srgb, var(--text-color) 28%, var(--block-bg));
+}
+
+.g-edge.d2 {
+    opacity: calc(0.08 + (var(--s, 0.5) - 0.5) * 0.4);
+}
+
+.graph-global .g-node circle {
+    fill: color-mix(in srgb, var(--text-color) 55%, var(--block-bg));
+}
+
+/* graph.js sets the svg's font size so labels stay 12px on screen at any width */
+.g-label {
+    font-size: 12px;
+}
+
+.graph.is-live .g-label {
+    font-size: inherit;
+}
+
+.g-label {
+    fill: var(--text-color);
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: var(--block-bg);
+    /* halo scales with the label, so it still hides the lines and dots behind it */
+    stroke-width: 0.35em;
+    stroke-linejoin: round;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+.g-node.d0 .g-label,
+.g-node:hover .g-label,
+.g-node:focus-visible .g-label,
+.g-node.is-hot:hover .g-label,
+.g-node.is-focus .g-label {
+    opacity: 1;
+}
+
+/* Hover: the node, its neighbours and their links stay; the rest fades */
+.graph.is-hovering .g-node:not(.is-hot) circle {
+    opacity: 0.25;
+}
+
+.graph.is-hovering .g-node:not(.is-hot) .g-label {
+    opacity: 0;
+}
+
+.graph.is-hovering .g-edge:not(.is-hot) {
+    opacity: 0.05;
+}
+
+.graph.is-hovering .g-edge.is-hot {
+    opacity: 0.7;
+}
+
+.g-node.is-hot circle,
+.g-node.is-picked circle {
+    fill: var(--text-color);
+}
+
+.g-node:focus-visible circle {
+    stroke: var(--link-color);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Calendar: the selected day's entries */
+.g-node.is-picked circle {
+    stroke: var(--link-color);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+
+.graph.is-dragging .g-node {
+    cursor: grabbing;
+}
+
+/* --- All page: capped cards and the entry window (app.js) --- */
+
+.content-inner .thought-content {
+    --card-bg: var(--block-bg);
+    position: relative;
+    max-height: 30em;
+    overflow: hidden;
+    background-color: var(--card-bg);
+    cursor: pointer;
+    /* no transition: the fade's gradient can't animate with it */
+}
+
+/* Images show whole: a tall photo is still short enough, and cutting it hides the picture */
+.content-inner .thought-container[data-type="image"] .thought-content {
+    max-height: none;
+}
+
+@media (hover: hover) {
+    .content-inner .thought-content:hover {
+        --card-bg: var(--row-hover);
+    }
+}
+
+/* A capped card fades into its own background at the bottom */
+.content-inner .thought-content.is-clamped::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5em;
+    background: linear-gradient(to bottom, transparent, var(--card-bg));
+    pointer-events: none;
+}
+
+.window-entry {
+    max-width: 48em;
+    max-height: min(56em, calc(100dvh - 32px));
+}
+
+.window-entry .window-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+a.window-control {
+    text-decoration: none;
+}
+
+.entry-modal-body img {
+    height: auto;
+}
+
+/* Parts that only work with JS (the global graph), hidden when it is off */
+html:not(.js) .needs-js {
+    display: none;
+}
+
+/* The global graph is laid out off screen first (graph.js), then fades in */
+.graph-global svg {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.graph-global.is-settled svg {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .graph-global svg {
+        transition: none;
     }
 }

@@ -29,6 +29,7 @@
             (function () {
                 try {
                     var c = document.documentElement.classList;
+                    c.add("js");
                     var t = localStorage.getItem("theme-preference");
                     var l = localStorage.getItem("layout-preference") || "feed";
                     if (t === "light" || t === "dark") c.add("theme-" + t);
@@ -37,12 +38,12 @@
             })();
         </script>
         <title>Leon's Journal</title>
-        <script defer src="https://stats.130170.xyz/script.js" data-website-id="e42f4a2f-f9f0-44a5-9940-5d336c6812f8"></script>
+        <script async src="https://stats.130170.xyz/script.js" data-website-id="e42f4a2f-f9f0-44a5-9940-5d336c6812f8"></script>
     </head>
 
     <body data-theme="system">
         <header id="header-bar">
-            <div id="profile-name">Leon's Journal</div>
+            <a id="profile-name" href="/">Leon's Journal</a>
             <button id="about-button">About</button>
         </header>
 
@@ -59,17 +60,6 @@
         </main>
 
         <footer id="footer-bar">
-            <div class="dropdown" id="filter-dropdown">
-                <button class="footer-button" id="filter-toggle" aria-haspopup="true" aria-expanded="false">Filter</button>
-                <div class="dropdown-menu dropdown-menu-up">
-                    <button class="dropdown-item active" data-filter="all">All</button>
-                    <button class="dropdown-item" data-filter="text">Text</button>
-                    <button class="dropdown-item" data-filter="image">Image</button>
-                    <button class="dropdown-item" data-filter="attachment">Attachment</button>
-                    <button class="dropdown-item" data-filter="embed">Embed</button>
-                    <button class="dropdown-item" data-filter="link">Link</button>
-                </div>
-            </div>
             <div class="dropdown" id="settings-dropdown">
                 <button class="footer-button" id="settings-toggle" aria-haspopup="true" aria-expanded="false">Settings</button>
                 <div class="dropdown-menu dropdown-menu-up dropdown-menu-right">
@@ -77,18 +67,30 @@
                     <button class="dropdown-item" data-theme="system">System</button>
                     <button class="dropdown-item" data-theme="light">Light</button>
                     <button class="dropdown-item" data-theme="dark">Dark</button>
-                    <div class="dropdown-divider"></div>
-                    <div class="dropdown-section-label">Layout</div>
-                    <button class="dropdown-item" data-layout="feed">Feed</button>
-                    <button class="dropdown-item" data-layout="wide">Wide</button>
-                    <button class="dropdown-item" data-layout="xwide">XWide</button>
+                    <!-- all-only: the Worker drops this part on every page but /all -->
+                    <div class="dropdown-all-only">
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-section-label">Layout</div>
+                        <button class="dropdown-item" data-layout="feed">Feed</button>
+                        <button class="dropdown-item" data-layout="wide">Wide</button>
+                        <button class="dropdown-item" data-layout="xwide">XWide</button>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-section-label">Filter</div>
+                        <button class="dropdown-item dropdown-check active" data-filter="all" role="menuitemcheckbox" aria-checked="true">All</button>
+                        <button class="dropdown-item dropdown-check" data-filter="text" role="menuitemcheckbox" aria-checked="false">Text</button>
+                        <button class="dropdown-item dropdown-check" data-filter="image" role="menuitemcheckbox" aria-checked="false">Image</button>
+                        <button class="dropdown-item dropdown-check" data-filter="attachment" role="menuitemcheckbox" aria-checked="false">Attachment</button>
+                        <button class="dropdown-item dropdown-check" data-filter="embed" role="menuitemcheckbox" aria-checked="false">Embed</button>
+                        <button class="dropdown-item dropdown-check" data-filter="link" role="menuitemcheckbox" aria-checked="false">Link</button>
+                    </div>
+                    <!-- /all-only -->
                 </div>
             </div>
         </footer>
 
         <!-- About window -->
         <div id="about-modal" class="modal-overlay" style="display: none">
-            <div class="window" role="dialog" aria-modal="true" aria-labelledby="about-title">
+            <div class="window" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="about-title">
                 <div class="window-titlebar">
                     <svg class="window-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
                     <h2 id="about-title" class="window-title">About</h2>
@@ -108,7 +110,7 @@
                     <p>are.na is surprisingly powerful for this kind of thing. If you haven't heard of it please definitely give it a try.</p>
                     <p>You can find out more about me and my other online presences below.</p>
                     <div id="modal-buttons">
-                        <a href="https://lok.computer" class="modal-button" target="_blank" rel="noopener">more about me</a>
+                        <a href="https://leonwong.xyz" class="modal-button" target="_blank" rel="noopener">more about me</a>
                         <a href="https://are.na/lok" class="modal-button" target="_blank" rel="noopener">are.na</a>
                         <a href="https://aturi.to/did:plc:2p3gp2g2teuwpuv4skhiik3i" class="modal-button" target="_blank" rel="noopener">atproto</a>
                         <a href="https://rex.cat/@lok" class="modal-button" target="_blank" rel="noopener">fediverse</a>
@@ -123,8 +125,32 @@
             </div>
         </div>
 
-        <script defer src="https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js"></script>
+        <!-- Entry window (All page): a card's full text; the full-screen button opens /entry/:id -->
+        <div id="entry-modal" class="modal-overlay" style="display: none">
+            <div class="window window-entry" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
+                <div class="window-titlebar">
+                    <svg class="window-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 5.5h7M4.5 8h7M4.5 10.5h4" stroke="currentColor" stroke-width="1.2"/></svg>
+                    <h2 id="entry-modal-title" class="window-title"></h2>
+                    <a class="window-control entry-modal-open" href="/" aria-label="Open page" title="Open page">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+                    </a>
+                    <button type="button" class="window-control entry-modal-close" aria-label="Close" title="Close">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+                    </button>
+                </div>
+
+                <div class="window-body entry-modal-body"></div>
+
+                <div class="window-statusbar">
+                    <span class="entry-modal-date"></span>
+                    <a class="entry-modal-source" href="https://www.are.na" target="_blank" rel="noopener">Are.na</a>
+                </div>
+            </div>
+        </div>
+
         <script defer src="/theme.js"></script>
+        <script defer src="/title.js"></script>
+        <meta name="masonry-src" content="/masonry.js" />
         <script defer src="/app.js"></script>
     </body>
 </html>

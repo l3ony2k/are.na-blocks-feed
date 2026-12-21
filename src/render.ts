@@ -1,8 +1,8 @@
 // Server-side normalization + rendering of Are.na blocks.
 // Ported from the old client-side app.js so the Worker can return ready-made HTML.
 
-const ARENA_API_BASE = "https://api.are.na/v3";
-const ALLOWED_KINDS = new Set(["text", "image", "link", "attachment", "embed"]);
+export const ARENA_API_BASE = "https://api.are.na/v3";
+export const ALLOWED_KINDS = new Set(["text", "image", "link", "attachment", "embed"]);
 
 type Raw = Record<string, any> | null | undefined;
 
@@ -19,6 +19,7 @@ export type Block = {
   kind: string;
   title: string;
   createdAt: string;
+  connectedAt: string; // when it was added to the channel
   descriptionHtml: string;
   descriptionPlain: string;
   textHtml: string;
@@ -72,7 +73,7 @@ function imageVersions(image: Raw): ImageVersions | null {
   };
 }
 
-function normalizeBlock(raw: Raw): Block {
+export function normalizeBlock(raw: Raw): Block {
   const content = richText(raw?.content);
   const description = richText(raw?.description);
   const image = imageVersions(raw?.image);
@@ -86,6 +87,7 @@ function normalizeBlock(raw: Raw): Block {
     kind: str(raw?.type).toLowerCase(),
     title: str(raw?.title),
     createdAt: str(raw?.created_at),
+    connectedAt: str(raw?.connection?.connected_at) || str(raw?.created_at),
     descriptionHtml: description.html,
     descriptionPlain: description.plain,
     textHtml: content.html,
@@ -337,14 +339,14 @@ function decodeEntities(value: string): string {
 }
 
 // Plain text from Are.na's rendered HTML (its "plain" fields are Markdown source).
-function toPlainText(html: string, fallback: string): string {
+export function toPlainText(html: string, fallback: string): string {
   const source = html
     ? decodeEntities(html.replace(/<br\s*\/?>/gi, " ").replace(/<\/(p|li|blockquote|h\d)>/gi, " ").replace(/<[^>]*>/g, ""))
     : fallback;
   return source.replace(/\s+/g, " ").trim();
 }
 
-function truncate(text: string, max: number): string {
+export function truncate(text: string, max: number): string {
   const chars = Array.from(text);
   return chars.length > max ? `${chars.slice(0, max).join("").trimEnd()}…` : text;
 }

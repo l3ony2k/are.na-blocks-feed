@@ -749,13 +749,6 @@ p {
     margin: 1em 0;
 }
 
-/* No lone word or character on the last line of a paragraph. */
-p,
-li,
-blockquote {
-    text-wrap: pretty;
-}
-
 /* An opening bracket at a line start drops its blank half (Chinese text). */
 :lang(zh) p,
 :lang(zh) li {

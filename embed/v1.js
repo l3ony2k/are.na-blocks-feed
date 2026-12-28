@@ -210,12 +210,18 @@
     }
 
     // The deep-linked block stays marked until the reader does something (click, key, wheel or
-    // touch scroll), then fades, like the return marker on journal.lok.computer. Unlike there,
-    // #<id> stays in the URL: on the host page it is the shareable link.
+    // touch scroll), then fades and #<id> leaves the URL, like the return marker on
+    // journal.lok.computer. The date above each block is the link to copy.
     const DISMISS = ["pointerdown", "keydown", "wheel", "touchmove"];
     let marked = null;
+    function dismiss() {
+      if (marked && location.hash === "#" + encodeURIComponent(marked.id)) {
+        history.replaceState(history.state, "", location.pathname + location.search);
+      }
+      unmark();
+    }
     function unmark() {
-      DISMISS.forEach((type) => document.removeEventListener(type, unmark, { capture: true }));
+      DISMISS.forEach((type) => document.removeEventListener(type, dismiss, { capture: true }));
       const card = marked;
       marked = null;
       if (!card) return;
@@ -227,7 +233,7 @@
       marked = card;
       card.classList.remove("ajf-target-out");
       card.classList.add("ajf-target");
-      DISMISS.forEach((type) => document.addEventListener(type, unmark, { capture: true, passive: true }));
+      DISMISS.forEach((type) => document.addEventListener(type, dismiss, { capture: true, passive: true }));
     }
 
     // Initial page load jumps straight to the block ("auto"): smooth-scrolling across several pages
@@ -261,10 +267,6 @@
     }
 
     window.addEventListener("hashchange", () => pages && reveal());
-    list.addEventListener("click", (e) => {
-      const a = e.target.closest(".thought-date a");
-      if (a && a.hash && a.hash === location.hash) reveal(); // same link again: no hashchange
-    });
 
     more.onclick = () => {
       failed = false;

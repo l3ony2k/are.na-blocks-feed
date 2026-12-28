@@ -68,7 +68,8 @@ hr { border: 0; border-top: 1px dashed light-dark(#c4c4c4, #555); margin: 1.5rem
  * The embed ships no styles. This is a minimal reference of what l3on.site/journal provides;
  * class names are listed in README "Embed". */
 #arena-journal-feed .thought-container { margin: 0 0 1.5em; }
-#arena-journal-feed .thought-container.ajf-target { outline: 2px solid var(--link-color); outline-offset: 4px; }
+#arena-journal-feed .thought-container.ajf-target { outline: 2px solid var(--link-color); outline-offset: 4px; transition: outline-color 0.4s ease; }
+#arena-journal-feed .thought-container.ajf-target-out { outline-color: transparent; }
 #arena-journal-feed .thought-header {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 1em; margin-bottom: 0.5em;
   font: var(--text-xs, .8rem)/1.4 var(--font-monospace, monospace); color: var(--sec-text-color);

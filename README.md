@@ -176,7 +176,8 @@ The journal can be embedded in any page. The Worker provides three things: the `
 | Selector | Meaning |
 | --- | --- |
 | `section.thought-container#<block id>` | One block. `data-type` = `text` · `image` · `link` · `attachment` · `embed` |
-| `.thought-container.ajf-target` | Added by the embed to the deep-linked block |
+| `.thought-container.ajf-target` | Added by the embed to the deep-linked block. Removed once the reader clicks, presses a key or scrolls. Don't style `:target`: it can't be dismissed |
+| `.thought-container.ajf-target.ajf-target-out` | The last 400 ms before that, for a fade-out |
 | `.thought-header` | Meta line: date + optional title |
 | `.thought-date > a[href="#<id>"] > time[datetime]` | Permalink. Text is the local time after the embed runs |
 | `.thought-title` | Block title (single line) |

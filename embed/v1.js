@@ -209,19 +209,40 @@
       });
     }
 
+    // The deep-linked block stays marked until the reader does something (click, key, wheel or
+    // touch scroll), then fades, like the return marker on journal.lok.computer. Unlike there,
+    // #<id> stays in the URL: on the host page it is the shareable link.
+    const DISMISS = ["pointerdown", "keydown", "wheel", "touchmove"];
+    let marked = null;
+    function unmark() {
+      DISMISS.forEach((type) => document.removeEventListener(type, unmark, { capture: true }));
+      const card = marked;
+      marked = null;
+      if (!card) return;
+      card.classList.add("ajf-target-out");
+      setTimeout(() => card !== marked && card.classList.remove("ajf-target", "ajf-target-out"), 400);
+    }
+    function mark(card) {
+      if (marked !== card) unmark();
+      marked = card;
+      card.classList.remove("ajf-target-out");
+      card.classList.add("ajf-target");
+      DISMISS.forEach((type) => document.addEventListener(type, unmark, { capture: true, passive: true }));
+    }
+
     // Initial page load jumps straight to the block ("auto"): smooth-scrolling across several pages
     // of content is slow. Later, user-triggered calls default to smooth (unless reduced motion).
     async function reveal(behavior = smooth()) {
       let id = "";
       try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
-      if (!id) return;
+      if (!id) return unmark();
       const elsewhere = document.getElementById(id);
       if (elsewhere && !list.contains(elsewhere)) return; // the host's own anchor
       for (;;) {
         const target = byId(list, id);
         if (target) {
-          target.classList.add("ajf-target");
           target.scrollIntoView({ block: "start", behavior });
+          mark(target);
           return;
         }
         if (!next || failed || pages >= HASH_PAGE_CAP || !(await load())) return;
@@ -238,6 +259,12 @@
       }
       reveal("auto");
     }
+
+    window.addEventListener("hashchange", () => pages && reveal());
+    list.addEventListener("click", (e) => {
+      const a = e.target.closest(".thought-date a");
+      if (a && a.hash && a.hash === location.hash) reveal(); // same link again: no hashchange
+    });
 
     more.onclick = () => {
       failed = false;

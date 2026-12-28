@@ -96,6 +96,9 @@ Old `/#<block id>` links (RSS items) are redirected to `/entry/<block id>` in th
 ### Customize the Styles
 
 - `style.css` is the CSS file. Edit it to change the styles of the blocks.
+- The look follows lok-design-system. Its colours and sizes are the `--lok-` values at the top of `style.css`, only those this page uses, with the colour sets Soft, Cold and Warm (`<html data-color>`, chosen in Settings).
+- Fonts are Ioskeley Mono and IBM Plex Sans SC, cut into small files by `scripts/fonts.py` (`public/fonts`, `fonts-zh.css`, the first block of `style.css`). The Chinese files are ordered by how often the journal uses a character. Run the script again now and then: a character that is in no file shows in the system's font.
+- `scroll.js` draws the scrollbars where the system's take up room (Windows, many Linux desktops). Other browsers never load it.
 
 
 ## How It Works
@@ -104,7 +107,8 @@ Old `/#<block id>` links (RSS items) are redirected to `/entry/<block id>` in th
 2. **Server-side rendering**: `src/render.ts` turns blocks into HTML. `/` returns the full page with the first 40 blocks; `/page/{n}` returns an HTML fragment for infinite scroll (the next page number is in the `x-next-page` header).
 3. **Edge caching**: Rendered pages are stored in the Cloudflare Cache API (stale-while-revalidate): fresh for 5 minutes, then served stale while a background refresh runs. Cache keys include the deployment version, so a deploy never serves HTML from old code. Requires a custom domain (the Cache API does nothing on `*.workers.dev`). Check the `x-edge-cache` response header for `HIT` / `STALE` / `MISS`.
 4. **Static Assets**: CSS and JS are served with immutable cache headers and a content hash in the URL (`/app.js?v=…`), so changes reach browsers right after a deploy. Third-party code (d3-force, Masonry.js) is served the same way from `node_modules`, and loaded only when needed: the graph scripts when a graph nears the screen, Masonry.js only for Wide/XWide in browsers without native masonry (`display: grid-lanes`)
-5. **Theme**: JavaScript handles system/light/dark theme switching with localStorage persistence
+5. **Theme**: JavaScript handles system/light/dark and the colour set, with localStorage persistence
+6. **Fonts**: `public/` is sent by Cloudflare as static files, without running the Worker
 
 ## RSS
 

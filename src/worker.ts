@@ -1,5 +1,7 @@
 import templateHtml from "../index.html";
 import styleCss from "../style.css";
+import fontsZhCss from "../fonts-zh.css";
+import scrollJs from "../scroll.js";
 import themeJs from "../theme.js";
 import appJs from "../app.js";
 import embedJs from "../embed/v1.js";
@@ -60,6 +62,8 @@ const D3_BUNDLE = [d3DispatchJs, d3QuadtreeJs, d3TimerJs, d3ForceJs].join("\n;\n
 
 const STATIC_ASSETS: Record<string, { body: string | ArrayBuffer; type: string }> = {
   "/style.css": { body: styleCss, type: "text/css; charset=utf-8" },
+  "/fonts-zh.css": { body: fontsZhCss, type: "text/css; charset=utf-8" },
+  "/scroll.js": { body: scrollJs, type: "application/javascript; charset=utf-8" },
   "/theme.js": { body: themeJs, type: "application/javascript; charset=utf-8" },
   "/app.js": { body: appJs, type: "application/javascript; charset=utf-8" },
   "/pages.js": { body: pagesJs, type: "application/javascript; charset=utf-8" },
@@ -72,6 +76,8 @@ const STATIC_ASSETS: Record<string, { body: string | ArrayBuffer; type: string }
 
 const ASSET_VERSIONS: Record<string, string> = {
   "/style.css": hashString(styleCss),
+  "/fonts-zh.css": hashString(fontsZhCss),
+  "/scroll.js": hashString(scrollJs),
   "/theme.js": hashString(themeJs),
   "/app.js": hashString(appJs),
   "/pages.js": hashString(pagesJs),
@@ -82,7 +88,7 @@ const ASSET_VERSIONS: Record<string, string> = {
 };
 
 const TEMPLATE = templateHtml.replace(
-  /(href|src|content)="(\/(?:style\.css|theme\.js|title\.js|app\.js|masonry\.js))"/g,
+  /(href|src|content|s\.src) ?= ?"(\/(?:style\.css|fonts-zh\.css|scroll\.js|theme\.js|title\.js|app\.js|masonry\.js))"/g,
   (_m: string, attr: string, path: string) => `${attr}="${path}?v=${ASSET_VERSIONS[path]}"`
 );
 
@@ -213,7 +219,7 @@ async function renderAll(slug: string): Promise<Rendered> {
 // --- Standalone pages (index, entry, calendar) ---------------------------------
 // They reuse index.html's head, header bar, footer bar and About window.
 
-const FOOTER_RE = /<footer id="footer-bar">([\s\S]*?)<\/footer>/;
+const FOOTER_RE = /<footer id="footer-bar"[^>]*>([\s\S]*?)<\/footer>/;
 const FOOTER_INNER = (TEMPLATE.match(FOOTER_RE) || ["", ""])[1];
 // Settings holds Theme everywhere; Layout and Filter only on /all (they only act on the feed).
 const SETTINGS_DROPDOWN_ALL = FOOTER_INNER.trim();
@@ -237,7 +243,7 @@ function footerLink(href: string, label: string, current = false, extra = ""): s
 function footer(current: NavPage, left = "", right = ""): string {
   const links = NAV.map(([page, href, label]) => footerLink(href, label, page === current)).join("");
   return (
-    `<footer id="footer-bar">` +
+    `<footer id="footer-bar" class="lok-bar-fixed lok-bar-foot">` +
     `<div class="footer-group">${links}${left}</div>` +
     `<div class="footer-group">${right}${current === "all" ? SETTINGS_DROPDOWN_ALL : SETTINGS_DROPDOWN}</div>` +
     `</footer>`

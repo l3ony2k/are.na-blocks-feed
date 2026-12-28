@@ -1,28 +1,124 @@
-/* --- Color & Theme Variables --- */
-/* Each token holds its light and dark value once: light-dark() picks one from the
-   color-scheme in force. System follows the OS; html.theme-light / .theme-dark pin it. */
+/* fonts: written by scripts/fonts.py */
+@font-face{font-family:"Ioskeley Mono";font-weight:400;font-style:normal;font-display:swap;src:url("/fonts/mono-regular.10b6af0c.woff2") format("woff2");unicode-range:U+20-7E,U+A0-FF,U+2000-200D,U+2010-2029,U+202F-2064,U+2190-21FF}
+@font-face{font-family:"Ioskeley Mono";font-weight:400;font-style:normal;font-display:swap;src:url("/fonts/mono-regular-more.d04d2941.woff2") format("woff2");unicode-range:U+100-17F,U+1AB,U+1AE,U+218-21B,U+237,U+24B,U+256,U+26B,U+26D,U+273,U+279,U+27B,U+27D-27E,U+282,U+285,U+288,U+290,U+2AF,U+2B5,U+300-36F,U+1D6C-1D76,U+1D80-1D9A,U+1DA9-1DAA,U+1DAF,U+1DB3,U+1DB5,U+1DBC,U+1E03,U+1E0B,U+1E23,U+2070,U+2074-2079,U+2080-2089,U+20A1,U+20A3-20AF,U+20B1-20B5,U+20B8-20BA,U+20BC-20BF,U+20D2,U+20D8,U+20EB,U+2200-22FF,U+2500-25FF,U+2948,U+2ADC,U+2AEE,U+2B30,U+2C62,U+2C64,U+A78E,U+A794-A795,U+A7BA-A7BF,U+A7C4-A7C6,U+AB39,U+AB5E,U+AB66-AB68,U+E0B8,U+E0BA,U+E0BC,U+E0BE,U+F882-F883,U+F891-F892}
+@font-face{font-family:"Ioskeley Mono";font-weight:600 700;font-style:normal;font-display:swap;src:url("/fonts/mono-semibold.c11ab7d6.woff2") format("woff2");unicode-range:U+20-7E,U+A0-FF,U+2000-200D,U+2010-2029,U+202F-2064,U+2190-21FF}
+@font-face{font-family:"Ioskeley Mono";font-weight:600 700;font-style:normal;font-display:swap;src:url("/fonts/mono-semibold-more.6d81ae8b.woff2") format("woff2");unicode-range:U+100-17F,U+1AB,U+1AE,U+218-21B,U+237,U+24B,U+256,U+26B,U+26D,U+273,U+279,U+27B,U+27D-27E,U+282,U+285,U+288,U+290,U+2AF,U+2B5,U+300-36F,U+1D6C-1D76,U+1D80-1D9A,U+1DA9-1DAA,U+1DAF,U+1DB3,U+1DB5,U+1DBC,U+1E03,U+1E0B,U+1E23,U+2070,U+2074-2079,U+2080-2089,U+20A1,U+20A3-20AF,U+20B1-20B5,U+20B8-20BA,U+20BC-20BF,U+20D2,U+20D8,U+20EB,U+2200-22FF,U+2500-25FF,U+2948,U+2ADC,U+2AEE,U+2B30,U+2C62,U+2C64,U+A78E,U+A794-A795,U+A7BA-A7BF,U+A7C4-A7C6,U+AB39,U+AB5E,U+AB66-AB68,U+E0B8,U+E0BA,U+E0BC,U+E0BE,U+F882-F883,U+F891-F892}
+@font-face{font-family:"Ioskeley Mono";font-weight:400;font-style:italic;font-display:swap;src:url("/fonts/mono-italic.b662280f.woff2") format("woff2");unicode-range:U+20-7E,U+A0-FF,U+2000-200D,U+2010-2029,U+202F-2064,U+2190-21FF}
+@font-face{font-family:"Ioskeley Mono";font-weight:400;font-style:italic;font-display:swap;src:url("/fonts/mono-italic-more.bde625a1.woff2") format("woff2");unicode-range:U+100-17F,U+1AB,U+1AE,U+218-21B,U+237,U+24B,U+256,U+26B,U+26D,U+273,U+279,U+27B,U+27D-27E,U+282,U+285,U+288,U+290,U+2AF,U+2B5,U+300-36F,U+1D6C-1D76,U+1D80-1D9A,U+1DA9-1DAA,U+1DAF,U+1DB3,U+1DB5,U+1DBC,U+1E03,U+1E0B,U+1E23,U+2070,U+2074-2079,U+2080-2089,U+20A1,U+20A3-20AF,U+20B1-20B5,U+20B8-20BA,U+20BC-20BF,U+20D2,U+20D8,U+20EB,U+2200-22FF,U+2500-25FF,U+2948,U+2ADC,U+2AEE,U+2B30,U+2C62,U+2C64,U+A78E,U+A794-A795,U+A7BA-A7BF,U+A7C4-A7C6,U+AB39,U+AB5E,U+AB66-AB68,U+E0B8,U+E0BA,U+E0BC,U+E0BE,U+F882-F883,U+F891-F892}
+/* end of fonts */
+/* --- Colours and sizes, from lok-design-system (kit/tokens.css and colors.css): only what this page uses --- */
+/* Each colour holds its light and dark value once: light-dark() picks one from the color-scheme in force.
+   System follows the OS; html.theme-light / .theme-dark pin it. <html data-color> picks a colour set (theme.js). */
 :root {
     color-scheme: light dark;
+    --lok-mono: "Ioskeley Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, "IBM Plex Sans SC", "PingFang SC", "Microsoft YaHei", monospace;
+    --lok-shadow-card: 3px 3px 5px var(--lok-shade-1);
+    --lok-shadow-menu: 3px 3px 6px var(--lok-shade-2);
+    --lok-shadow-dialog: 5px 5px 10px var(--lok-shade-3);
+    --lok-ctl: 24px;
+    --lok-ctl-form: 32px;
+    --lok-bar-pad: 5px;
+    --lok-bar-h: calc(var(--lok-ctl) + var(--lok-bar-pad)*2 + 1px);
+    --lok-title-h: 31px;
+    --lok-row-h: 28px;
+    --lok-fast: .15s ease;
+}
 
-    --bg-color: light-dark(#f0f0f0, #111);
-    --dot-color: light-dark(#cacaca, #333);
-    --text-color: light-dark(#333, #f0f0f0);
-    --block-bg: light-dark(#fff, #1e1e1e);
-    --block-border: light-dark(#333, #555);
-    --header-bg: light-dark(#f0f0f0, #1a1a1a);
-    /* Header/footer separators are the quieter internal line in light mode only. */
-    --header-border: light-dark(#c4c4c4, #444);
-    --internal-border: light-dark(#c4c4c4, #555);
-    --button-bg: light-dark(#ddd, #333);
-    --button-hover: light-dark(#ccc, #444);
-    /* Rows, cards and inline links: a quieter fill than buttons, as on l3on.site. */
-    --row-hover: light-dark(#e8e8e8, #2a2a2a);
-    --link-color: light-dark(#0077cc, #66b3ff);
-    --meta-color: light-dark(#555, #999);
-    --error-color: light-dark(#b03a3a, #e07a7a);
-    --shadow-color: light-dark(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.4));
-    --code-bg: light-dark(#e9e9e9, #2a2a2a);
-    --code-border: light-dark(#ddd, #444);
+:root,
+[data-color="default"] {
+    --lok-bg: light-dark(#f0f0f0,#111);
+    --lok-bar: light-dark(#f0f0f0,#1a1a1a);
+    --lok-surface: light-dark(#fff,#1e1e1e);
+    --lok-raised: light-dark(#fff,#242424);
+    --lok-sunken: light-dark(#fafafa,#191919);
+    --lok-dot-soft: light-dark(#cacaca,#333);
+    --lok-dot: var(--lok-dot-soft);
+    --lok-text: light-dark(#333,#f0f0f0);
+    --lok-text-2: light-dark(#4d4d4d,#c2c2c2);
+    --lok-muted: light-dark(#666,#999);
+    --lok-link: light-dark(#0070c1,#66b3ff);
+    --lok-line-outer: light-dark(#333,#555);
+    --lok-line-inner: light-dark(#c4c4c4,#555);
+    --lok-line-hover: light-dark(#8f8f8f,#777);
+    --lok-control: light-dark(#ddd,#333);
+    --lok-control-hover: light-dark(#ccc,#444);
+    --lok-control-on: light-dark(#bdbdbd,#525252);
+    --lok-row-hover: light-dark(#e8e8e8,#2a2a2a);
+    --lok-focus: light-dark(#000,#fff);
+    --lok-danger: light-dark(#b91f1f,#ff7066);
+    --lok-scrim: light-dark(rgb(51 51 51/.24),rgb(0 0 0/.5));
+    --lok-shade-1: light-dark(rgb(0 0 0/.2),rgb(0 0 0/.4));
+    --lok-shade-2: light-dark(rgb(0 0 0/.25),rgb(0 0 0/.55));
+    --lok-shade-3: light-dark(rgb(0 0 0/.3),rgb(0 0 0/.6));
+}
+
+[data-color="soft"] {
+    --lok-dot: var(--lok-dot-soft);
+    --lok-bg: light-dark(#e6e6e6,#2a2a2a);
+    --lok-bar: light-dark(#e6e6e6,#303030);
+    --lok-surface: light-dark(#f5f5f5,#333333);
+    --lok-raised: light-dark(#f5f5f5,#383838);
+    --lok-sunken: light-dark(#f0f0f0,#2f2f2f);
+    --lok-dot-soft: light-dark(#c1c1c1,#454545);
+    --lok-text: light-dark(#494949,#d5d5d5);
+    --lok-text-2: light-dark(#545454,#c1c1c1);
+    --lok-muted: light-dark(#606060,#a8a8a8);
+    --lok-link: light-dark(#38699a,#8cbae9);
+    --lok-line-outer: light-dark(#707070,#595959);
+    --lok-line-inner: light-dark(#bcbcbc,#595959);
+    --lok-line-hover: light-dark(#888888,#8b8b8b);
+    --lok-control: light-dark(#d4d4d4,#454545);
+    --lok-control-hover: light-dark(#c3c3c3,#565656);
+    --lok-control-on: light-dark(#c0c0c0,#575757);
+    --lok-row-hover: light-dark(#dedede,#3d3d3d);
+    --lok-focus: light-dark(#222222,#e6e6e6);
+    --lok-danger: light-dark(#943e37,#f79d94);
+}
+
+[data-color="cold"] {
+    --lok-dot: var(--lok-dot-soft);
+    --lok-bg: light-dark(#e7ebf3,#1f2430);
+    --lok-bar: light-dark(#e7ebf3,#252a37);
+    --lok-surface: light-dark(#f7faff,#292e3a);
+    --lok-raised: light-dark(#f7faff,#2d323f);
+    --lok-sunken: light-dark(#f0f5fc,#252a36);
+    --lok-dot-soft: light-dark(#bbc7d7,#394053);
+    --lok-text: light-dark(#27303f,#e2e9f8);
+    --lok-text-2: light-dark(#404b5b,#b6bccb);
+    --lok-muted: light-dark(#576477,#9faac4);
+    --lok-link: light-dark(#376ab5,#a7bffe);
+    --lok-line-outer: light-dark(#28303d,#5a6276);
+    --lok-line-inner: light-dark(#b6c1d1,#5a6276);
+    --lok-line-hover: light-dark(#828c9c,#7d859b);
+    --lok-control: light-dark(#d4d9e0,#3b404d);
+    --lok-control-hover: light-dark(#c3c8cf,#4b515f);
+    --lok-control-on: light-dark(#b5b9c0,#595f6d);
+    --lok-row-hover: light-dark(#dfe4eb,#333845);
+    --lok-focus: light-dark(#000,#fff);
+    --lok-danger: light-dark(#a5342d,#fd8f85);
+}
+
+[data-color="warm"] {
+    --lok-dot: var(--lok-dot-soft);
+    --lok-bg: light-dark(#f1e9d6,#292520);
+    --lok-bar: light-dark(#f1e9d6,#2f2b26);
+    --lok-surface: light-dark(#fff7e7,#322e29);
+    --lok-raised: light-dark(#fff7e7,#37332e);
+    --lok-sunken: light-dark(#fbf2df,#2e2a25);
+    --lok-dot-soft: light-dark(#d0c3a7,#494033);
+    --lok-text: light-dark(#342e21,#fce6c4);
+    --lok-text-2: light-dark(#4f493b,#ceb999);
+    --lok-muted: light-dark(#6b614b,#bba88c);
+    --lok-link: light-dark(#925e0b,#f4b57b);
+    --lok-line-outer: light-dark(#382e16,#6b6254);
+    --lok-line-inner: light-dark(#cabda2,#6b6254);
+    --lok-line-hover: light-dark(#95896f,#8f8577);
+    --lok-control: light-dark(#dfd6c3,#45413b);
+    --lok-control-hover: light-dark(#cec5b3,#55514b);
+    --lok-control-on: light-dark(#bfb7a4,#645f59);
+    --lok-row-hover: light-dark(#eae1ce,#3c3833);
+    --lok-focus: light-dark(#000,#fff);
+    --lok-danger: light-dark(#a82d28,#fc9288);
 }
 
 html.theme-light {
@@ -31,6 +127,16 @@ html.theme-light {
 
 html.theme-dark {
     color-scheme: dark;
+}
+
+/* Touch sizes: buttons 32, bars 43 */
+@media (max-width: 767px), (pointer: coarse) {
+    :root {
+        --lok-ctl: 32px;
+        --lok-ctl-form: 36px;
+        --lok-row-h: 36px;
+        --lok-title-h: 39px;
+    }
 }
 
 /* --- General Body & Layout --- */
@@ -44,8 +150,8 @@ html.theme-dark {
  * scrollIntoView() from landing under a bar.
  */
 html {
-    scroll-padding-top: calc(35px + env(safe-area-inset-top) + 1em);
-    scroll-padding-bottom: calc(35px + env(safe-area-inset-bottom) + 1em);
+    scroll-padding-top: calc(var(--lok-bar-h) + env(safe-area-inset-top) + 1em);
+    scroll-padding-bottom: calc(var(--lok-bar-h) + env(safe-area-inset-bottom) + 1em);
 }
 
 /* Freeze the page behind the About and entry windows */
@@ -55,10 +161,13 @@ html:has(#entry-modal[style*="flex"]) {
 }
 
 body {
-    font-family: ui-monospace, Menlo, Monaco, "Cascadia Mono", "Segoe UI Mono", "Roboto Mono", "Oxygen Mono", "Ubuntu Mono", "Source Code Pro", "Fira Mono", "Droid Sans Mono", "Consolas", "Courier New", monospace;
-    background-color: var(--bg-color);
-    color: var(--text-color);
-    background-image: radial-gradient(circle, var(--dot-color) 1px, transparent 1px);
+    font-family: var(--lok-mono);
+    font-size: 16px;
+    line-height: 1.5;
+    text-autospace: normal;
+    background-color: var(--lok-bg);
+    color: var(--lok-text);
+    background-image: radial-gradient(circle, var(--lok-dot) 1px, transparent 1px);
     background-size: 20px 20px;
     background-attachment: fixed;
     margin: 0;
@@ -69,11 +178,12 @@ body {
 
 /* --- Keyboard focus --- */
 :focus-visible {
-    outline: 2px solid var(--text-color);
+    outline: 2px solid var(--lok-focus);
     outline-offset: 2px;
 }
 
-.dropdown-item:focus-visible {
+.dropdown-item:focus-visible,
+.graph-control:focus-visible {
     outline-offset: -2px;
 }
 
@@ -83,13 +193,13 @@ body {
     top: 0;
     left: 0;
     width: 100%;
-    height: calc(35px + env(safe-area-inset-top));
-    background-color: var(--header-bg);
-    border-bottom: 1px solid var(--header-border);
+    height: calc(var(--lok-bar-h) + env(safe-area-inset-top));
+    background-color: var(--lok-bar);
+    border-bottom: 1px solid var(--lok-line-inner);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(5px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));
+    padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
     z-index: 10;
 }
 
@@ -98,11 +208,6 @@ body {
     font-weight: 600;
     color: inherit;
     text-decoration: none;
-}
-
-#profile-name:focus-visible {
-    outline: 2px solid var(--link-color);
-    outline-offset: 2px;
 }
 
 /*
@@ -129,7 +234,7 @@ body {
 }
 
 .t-fx b {
-    color: var(--link-color);
+    color: var(--lok-link);
     font-weight: inherit;
 }
 
@@ -198,38 +303,49 @@ body {
     }
 }
 
+/* --- Buttons: one height in the bars, a taller one in windows and cards --- */
 #about-button,
-.footer-button {
-    background-color: var(--button-bg);
-    border: 1px solid var(--internal-border);
-    color: var(--text-color);
+.footer-button,
+.footer-link,
+.graph-control,
+.window-control,
+.modal-button,
+.link-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    height: var(--lok-ctl);
+    padding: 0 8px;
+    background-color: var(--lok-control);
+    border: 1px solid var(--lok-line-inner);
+    color: var(--lok-text);
     font-family: inherit;
     font-size: 14px;
-    padding: 4px 10px;
+    line-height: 1;
+    white-space: pre;
+    text-decoration: none;
     user-select: none;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    text-align: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.modal-button,
+.link-button {
+    height: var(--lok-ctl-form);
+    padding: 0 12px;
 }
 
 @media (hover: hover) {
-    #about-button:hover,
-    .footer-button:hover {
-        background-color: var(--button-hover);
+    :is(#about-button, .footer-button, .footer-link, .graph-control, .window-control, .modal-button, .link-button):hover {
+        background-color: var(--lok-control-hover);
+        border-color: var(--lok-line-hover);
     }
 }
 
-#about-button:active,
-.footer-button:active,
-.dropdown-item:active,
-.link-button:active {
-    background-color: var(--button-hover);
-}
-
+:is(#about-button, .footer-button, .footer-link, .graph-control, .window-control, .modal-button, .link-button):active,
 .footer-button.open {
-    background-color: var(--text-color);
-    color: var(--bg-color);
-    border-color: var(--text-color);
+    background-color: var(--lok-control-on);
+    border-color: var(--lok-line-hover);
 }
 
 /* --- Dropdown Menus --- */
@@ -240,10 +356,13 @@ body {
 .dropdown-menu {
     display: none;
     position: absolute;
-    background-color: var(--block-bg);
-    border: 1px solid var(--block-border);
-    box-shadow: 3px 3px 5px var(--shadow-color);
-    min-width: 100px;
+    min-width: 180px;
+    max-height: calc(100dvh - 2 * var(--lok-bar-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 10px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--lok-raised);
+    border: 1px solid var(--lok-line-outer);
+    box-shadow: var(--lok-shadow-menu);
     z-index: 100;
 }
 
@@ -263,64 +382,70 @@ body {
 }
 
 .dropdown-item {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
+    min-height: var(--lok-row-h);
+    padding: 0 10px;
     background: none;
     border: none;
-    color: var(--text-color);
+    color: var(--lok-text);
     font-family: inherit;
-    font-size: 13px;
-    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.3;
     text-align: left;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
     white-space: nowrap;
+}
+
+.dropdown-item:focus-visible,
+.dropdown-item:active {
+    background-color: var(--lok-row-hover);
 }
 
 @media (hover: hover) {
     .dropdown-item:hover {
-        background-color: var(--button-hover);
+        background-color: var(--lok-row-hover);
     }
 }
 
-.dropdown-item.active {
-    background-color: var(--text-color);
-    color: var(--bg-color);
-}
-
-/* Filter is a checklist: a small box before each item, filled when checked */
-.dropdown-check::before {
+/* What is chosen has a tick; the others keep its place free, so the names line up */
+.dropdown-item::before {
     content: "";
-    display: inline-block;
-    width: 0.65em;
-    height: 0.65em;
-    margin-right: 0.6em;
-    border: 1px solid currentColor;
-    vertical-align: -0.02em;
+    flex: none;
+    width: 12px;
+    height: 12px;
 }
 
-.dropdown-check.active::before {
-    background-color: currentColor;
+.dropdown-item[aria-checked="true"]::before {
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='square'%3E%3Cpath d='m2 6.5 2.5 2.5L10 3.5'/%3E%3C/svg%3E");
+}
+
+/* A taste of each colour set, in its own colours */
+.dropdown-item i {
+    margin-left: auto;
+    width: 12px;
+    height: 12px;
+    background: linear-gradient(135deg, var(--lok-bg) 50%, var(--lok-muted) 50%);
+    border: 1px solid var(--lok-line-outer);
 }
 
 .dropdown-section-label {
+    padding: 8px 10px 4px 30px;
     font-size: 11px;
-    color: var(--meta-color);
-    padding: 6px 12px 2px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--lok-muted);
     user-select: none;
 }
 
 .dropdown-divider {
     height: 1px;
-    background-color: var(--internal-border);
-    margin: 4px 0;
+    background-color: var(--lok-line-inner);
 }
 
 /* --- Main Scrolling Content Area --- */
 #content-area {
-    padding: calc(35px + env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) calc(35px + env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left));
+    padding: calc(var(--lok-bar-h) + env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) calc(var(--lok-bar-h) + env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left));
     /* clip, not hidden: hidden would turn this back into a scroll container */
     overflow-x: clip;
 }
@@ -433,8 +558,8 @@ html.layout-xwide .gutter-sizer {
 #infinite-loader {
     text-align: center;
     padding: 1.5em 0 3em;
-    font-size: 0.85rem;
-    color: var(--meta-color);
+    font-size: 13px;
+    color: var(--lok-muted);
     display: none;
 }
 
@@ -443,14 +568,14 @@ html.layout-xwide .gutter-sizer {
 }
 
 #infinite-loader.error {
-    color: var(--error-color);
+    color: var(--lok-danger);
 }
 
 #filter-empty {
     text-align: center;
     padding: 3em 1em;
-    font-size: 0.9rem;
-    color: var(--meta-color);
+    font-size: 14px;
+    color: var(--lok-muted);
 }
 
 #filter-empty[hidden] {
@@ -463,13 +588,13 @@ html.layout-xwide .gutter-sizer {
     padding: 0;
     margin-left: 0.5em;
     font: inherit;
-    color: var(--link-color);
-    cursor: pointer;
+    color: var(--lok-link);
 }
 
 @media (hover: hover) {
     .text-button:hover {
-        background-color: var(--row-hover);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
 }
 
@@ -482,13 +607,9 @@ html.layout-xwide .gutter-sizer {
 .initial-error {
     text-align: center;
     padding: 3em 1em;
-    font-size: 0.9rem;
-    color: var(--error-color);
+    font-size: 14px;
+    color: var(--lok-danger);
     line-height: 1.6;
-}
-
-.initial-error a {
-    color: var(--link-color);
 }
 
 /* --- Thought Block Styling --- */
@@ -500,7 +621,7 @@ html.layout-xwide .gutter-sizer {
 
 /* The card you came back to (app.js); fades once you do something */
 .thought-container.is-target {
-    outline: 2px solid var(--link-color);
+    outline: 2px solid var(--lok-link);
     outline-offset: 4px;
     transition: outline-color 0.4s ease;
 }
@@ -511,15 +632,15 @@ html.layout-xwide .gutter-sizer {
 
 .thought-header {
     display: flex;
-    align-items: flex-end;
+    align-items: baseline;
     justify-content: space-between;
     margin-bottom: 0.5em;
     gap: 1em;
 }
 
 .thought-date {
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
     flex-shrink: 0;
 }
 
@@ -530,14 +651,14 @@ html.layout-xwide .gutter-sizer {
 
 @media (hover: hover) {
     .thought-date a:hover {
-        background-color: var(--row-hover);
+        color: var(--lok-link);
     }
 }
 
 .thought-title {
-    font-size: 0.8rem;
+    font-size: 12px;
     /* font-weight: 600; */
-    color: var(--meta-color);
+    color: var(--lok-muted);
     text-align: left;
     overflow: hidden;
     white-space: nowrap;
@@ -547,22 +668,16 @@ html.layout-xwide .gutter-sizer {
     max-width: calc(100% - 2em);
     /* Prevent overflow, leave some space */
     position: relative;
-    /* cursor: help; - removed, will be added via JS only for titles with tooltips */
-}
-
-.thought-title[data-tooltip-id] {
-    cursor: help;
-    /* Only show help cursor for titles that have tooltips */
 }
 
 .tooltip-content {
     position: fixed;
     /* Changed from absolute to fixed for better positioning */
-    background-color: var(--block-bg);
-    border: 2px solid var(--block-border);
-    box-shadow: 3px 3px 0px var(--shadow-color);
-    padding: 0.75em;
-    font-size: 0.8rem;
+    background-color: var(--lok-surface);
+    border: 1px solid var(--lok-line-outer);
+    box-shadow: var(--lok-shadow-menu);
+    padding: 6px 8px;
+    font-size: 12px;
     font-weight: normal;
     max-width: 300px;
     width: max-content;
@@ -570,10 +685,6 @@ html.layout-xwide .gutter-sizer {
     /* Increased z-index to ensure it's above everything */
     line-height: 1.4;
     word-wrap: break-word;
-    pointer-events: auto;
-    /* Changed from none to auto to allow interaction */
-    cursor: default;
-    /* Reset cursor to default when over tooltip */
     /* Position will be set by JavaScript */
 }
 
@@ -589,21 +700,11 @@ html.layout-xwide .gutter-sizer {
     margin-bottom: 0;
 }
 
-.tooltip-content a {
-    color: var(--link-color);
-}
-
-@media (hover: hover) {
-    .tooltip-content a:hover {
-        background-color: var(--row-hover);
-    }
-}
-
 .thought-content {
-    background-color: var(--block-bg);
-    border: 1px solid var(--block-border);
+    background-color: var(--lok-surface);
+    border: 1px solid var(--lok-line-outer);
     padding: 1em;
-    box-shadow: 3px 3px 5px var(--shadow-color);
+    box-shadow: var(--lok-shadow-card);
     word-wrap: break-word;
     line-height: 1.6;
 }
@@ -628,7 +729,7 @@ html.layout-xwide .gutter-sizer {
     width: 100px;
     height: 100px;
     object-fit: cover;
-    border: 1px solid var(--internal-border);
+    border: 1px solid var(--lok-line-inner);
 }
 
 .link-main {
@@ -645,38 +746,34 @@ html.layout-xwide .gutter-sizer {
     margin: 0;
 }
 
-.link-button {
-    display: inline-block;
-    background-color: var(--button-bg);
-    border: 1px solid var(--internal-border);
-    color: var(--text-color);
-    font-family: inherit;
-    font-size: 0.8rem;
-    padding: 4px 10px;
-    user-select: none;
-    cursor: pointer;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-}
-
-@media (hover: hover) {
-    .link-button:hover {
-        background-color: var(--button-hover);
-        text-decoration: none;
-    }
-}
-
 /* --- Typographic Elements --- */
+/* The arrow stays an arrow: each control shows its own hover. Only links inside text get the hand. */
+:where(a, button) {
+    cursor: default;
+}
+
+/* Links are grey, with a blue ° when they sit in text, and turn blue under the pointer */
 a {
-    color: var(--link-color);
+    color: var(--lok-muted);
     text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+:where(p, li, dd, td, blockquote, .tooltip-content, .initial-error) a:not([class]) {
+    cursor: pointer;
+}
+
+:is(p, li, .initial-error) a:not([class], :has(img, svg))::after {
+    content: "°";
+    margin-left: 0.1em;
+    font-weight: 600;
+    color: var(--lok-link);
 }
 
 @media (hover: hover) {
-    /* Classed links (buttons, cells, rows) style their own hover. */
-    /* The header title has its own hover (title.js), so no fill there. */
-    a:not([class]):not(#profile-name):hover {
-        background-color: var(--row-hover);
+    /* Links with a class (buttons, cells, rows) have a hover of their own, and so does the title (title.js) */
+    a:not([class], #profile-name):hover {
+        color: var(--lok-link);
     }
 }
 
@@ -685,10 +782,10 @@ strong {
 }
 
 blockquote {
-    border-left: 2px solid var(--internal-border);
-    padding-left: 0.8em;
+    border-left: 2px solid var(--lok-line-inner);
+    padding-left: 1em;
     margin-left: 0;
-    color: var(--meta-color);
+    color: var(--lok-text-2);
     margin-block: 0;
     margin-inline: 0;
 }
@@ -698,22 +795,22 @@ blockquote p {
 }
 
 pre {
-    background-color: var(--code-bg);
-    border: 1px solid var(--code-border);
-    padding: 1em;
+    background-color: var(--lok-sunken);
+    border: 1px solid var(--lok-line-inner);
+    padding: 12px;
     overflow-x: auto;
 }
 
 code {
     font-family: inherit;
-    font-size: .85rem;
+    font-size: 13px;
 }
 
 :not(pre)>code {
-    background-color: var(--code-bg);
-    border: 1px solid var(--code-border);
-    padding: 0.2em 0.4em;
-    font-size: 85%;
+    background-color: var(--lok-sunken);
+    border: 1px solid var(--lok-line-inner);
+    padding: 0.1em 0.35em;
+    font-size: 0.875em;
 }
 
 /* --- Fixed Footer --- */
@@ -722,15 +819,15 @@ code {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: calc(35px + env(safe-area-inset-bottom));
-    background-color: var(--header-bg);
-    border-top: 1px solid var(--header-border);
+    height: calc(var(--lok-bar-h) + env(safe-area-inset-bottom));
+    background-color: var(--lok-bar);
+    border-top: 1px solid var(--lok-line-inner);
     z-index: 10;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.8em;
-    padding: 5px max(10px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    font-size: 12px;
+    padding: 0 max(10px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px, env(safe-area-inset-left));
 }
 
 /* --- Markdown contents --- */
@@ -757,8 +854,8 @@ p {
 
 hr {
     border: 0;
-    border-top: 2px dashed var(--internal-border);
-    margin: .8em 0;
+    border-top: 1px solid var(--lok-line-inner);
+    margin: 2em 0;
 }
 
 /* --- Media & Embed Styling --- */
@@ -794,12 +891,13 @@ img {
 .modal-overlay {
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: var(--lok-scrim);
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 16px;
-    z-index: 1001;
+    /* under the drawn scrollbars (scroll.js), which are at 999 */
+    z-index: 900;
 }
 
 .window:focus {
@@ -812,9 +910,9 @@ img {
     width: 100%;
     max-width: 40em;
     max-height: min(44em, calc(100dvh - 32px));
-    background-color: var(--block-bg);
-    border: 1px solid var(--block-border);
-    box-shadow: 3px 3px 0 var(--shadow-color);
+    background-color: var(--lok-surface);
+    border: 2px solid var(--lok-line-outer);
+    box-shadow: var(--lok-shadow-dialog);
     animation: window-in 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -835,10 +933,10 @@ img {
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 40px;
-    padding: 0 8px 0 12px;
-    background-color: var(--header-bg);
-    border-bottom: 1px solid var(--internal-border);
+    height: var(--lok-title-h);
+    padding: 0 5px 0 8px;
+    background-color: var(--lok-bar);
+    border-bottom: 1px solid var(--lok-line-inner);
     flex-shrink: 0;
 }
 
@@ -851,30 +949,19 @@ img {
 .window-title {
     flex: 1;
     margin: 0;
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 400;
 }
 
 .window-control {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--lok-title-h) - 11px);
+    height: calc(var(--lok-title-h) - 11px);
     padding: 0;
-    background-color: var(--button-bg);
-    border: 1px solid var(--internal-border);
-    color: var(--text-color);
-    cursor: pointer;
-    transition: background-color 0.2s ease;
 }
 
 .window-control svg {
     width: 14px;
     height: 14px;
-}
-
-.window-control:active {
-    background-color: var(--button-hover);
 }
 
 .window-body {
@@ -901,34 +988,18 @@ img {
     margin-top: 1.5em;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-}
-
-.modal-button {
-    display: inline-block;
-    background-color: var(--button-bg);
-    border: 1px solid var(--internal-border);
-    color: var(--text-color);
-    font-family: inherit;
-    font-size: 0.9rem;
-    padding: 8px 15px;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-}
-
-.modal-button:active {
-    background-color: var(--button-hover);
+    gap: 8px;
 }
 
 .window-statusbar {
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    padding: 8px 12px;
-    background-color: var(--header-bg);
-    border-top: 1px solid var(--internal-border);
-    color: var(--meta-color);
-    font-size: 12px;
+    padding: 5px 8px;
+    background-color: var(--lok-bar);
+    border-top: 1px solid var(--lok-line-inner);
+    color: var(--lok-muted);
+    font-size: 11px;
     flex-shrink: 0;
 }
 
@@ -941,17 +1012,8 @@ img {
 }
 
 @media (hover: hover) {
-    .window-control:hover {
-        background-color: var(--button-hover);
-    }
-
-    .modal-button:hover {
-        background-color: var(--button-hover);
-        text-decoration: none;
-    }
-
     .window-statusbar a:hover {
-        color: var(--text-color);
+        color: var(--lok-text);
     }
 }
 
@@ -961,59 +1023,35 @@ img {
     }
 }
 
-/* --- Scrollbars, as on l3on.site (theme sections 1 and 12) ---
- * Thin, grey thumb on the page background; turns to the text colour on hover.
- * Only the real scrollers opt in to `scrollbar-width`/`scrollbar-color`: in Chrome these
- * standard properties override the ::-webkit-scrollbar rules for that element.
- * Thumbs stay square: the site has no rounded corners anywhere.
- */
-html,
-.window-body {
-    scrollbar-width: thin;
-    scrollbar-color: var(--internal-border) var(--bg-color);
-}
-
-/* Small scrollers inside a card (like l3on.site's code blocks): track matches the card */
-.heatmap-card {
-    scrollbar-width: thin;
-    scrollbar-color: var(--internal-border) var(--block-bg);
-}
-
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-    background: var(--bg-color);
-}
-
-::-webkit-scrollbar-thumb {
-    background-color: var(--internal-border);
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background-color: var(--text-color);
-}
-
-.heatmap-card::-webkit-scrollbar-track,
-.heatmap-card::-webkit-scrollbar-corner {
-    background: var(--block-bg);
-}
+/* --- Scrollbars, as in lok-design-system ---
+ * Bars that float over the page (Mac, phones) are the system's own and are left alone. Classic ones, which take
+ * up room (Windows, many Linux desktops), are hidden and drawn by scroll.js, which only those browsers load. */
+:root{--lok-scroll:light-dark(rgb(0 0 0/.34),rgb(255 255 255/.34));--lok-scroll-hover:light-dark(rgb(0 0 0/.62),rgb(255 255 255/.62))}
+:root.lok-draw,:root.lok-draw *{scrollbar-width:none}
+lok-scrollbar{position:fixed;display:block;margin:0!important;user-select:none;touch-action:none;opacity:1;transition:opacity .2s ease,background-color var(--lok-fast);animation:lok-sb .15s ease}
+lok-scrollbar.is-out{opacity:0}
+@keyframes lok-sb{from{opacity:0}}
+lok-scrollbar>i{position:absolute;display:block}
+lok-scrollbar>i::before{content:"";position:absolute;inset:2px;background:var(--lok-scroll);transition:background-color var(--lok-fast),inset var(--lok-fast)}
+lok-scrollbar[data-axis=y]>i{left:0;right:0;top:0}
+lok-scrollbar[data-axis=x]>i{top:0;bottom:0;left:0}
+lok-scrollbar[data-axis=y]:not(:hover,.is-held)>i::before{left:4px}
+lok-scrollbar[data-axis=x]:not(:hover,.is-held)>i::before{top:4px}
+lok-scrollbar:is(:hover,.is-held){background:color-mix(in srgb,var(--lok-text) 7%,transparent)}
+lok-scrollbar>i:hover::before,lok-scrollbar.is-held>i::before{background:var(--lok-scroll-hover)}
 
 body {
 
     /* Universal text selection styling */
     ::selection {
-        background-color: var(--text-color);
-        color: var(--bg-color);
+        background-color: var(--lok-text);
+        color: var(--lok-bg);
     }
 
     /* Firefox support */
     ::-moz-selection {
-        background-color: var(--text-color);
-        color: var(--bg-color);
+        background-color: var(--lok-text);
+        color: var(--lok-bg);
     }
 }
 
@@ -1029,38 +1067,15 @@ body {
     min-width: 0;
 }
 
-.footer-link {
-    background-color: var(--button-bg);
-    border: 1px solid var(--internal-border);
-    color: var(--text-color);
-    font-family: inherit;
-    font-size: 14px;
-    line-height: normal;
-    padding: 4px 10px;
-    text-decoration: none;
-    white-space: nowrap;
-    user-select: none;
-    transition: background-color 0.2s ease;
-}
-
-@media (hover: hover) {
-    .footer-link:hover {
-        background-color: var(--button-hover);
-    }
-}
-
-.footer-link:active {
-    background-color: var(--button-hover);
-}
-
-.footer-link.current {
-    background-color: var(--text-color);
-    color: var(--bg-color);
-    border-color: var(--text-color);
+.footer-link.current,
+.footer-link.current:hover {
+    background-color: var(--lok-text);
+    color: var(--lok-bg);
+    border-color: var(--lok-text);
 }
 
 .footer-link.disabled {
-    opacity: 0.4;
+    opacity: 0.38;
     pointer-events: none;
 }
 
@@ -1077,8 +1092,31 @@ body {
 
     #footer-bar .footer-link,
     #footer-bar .footer-button {
-        padding: 4px 6px;
+        padding: 0 6px;
         font-size: 13px;
+    }
+}
+
+/* The entry page has seven buttons down here; on the narrowest phones the page links scroll sideways */
+@media (max-width: 400px) {
+    .footer-group {
+        gap: 2px;
+    }
+
+    .footer-group:first-child {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .footer-group:last-child {
+        flex: none;
+        margin-left: 6px;
+    }
+
+    #footer-bar .footer-link,
+    #footer-bar .footer-button {
+        padding: 0 4px;
+        font-size: 12px;
     }
 }
 
@@ -1103,14 +1141,14 @@ body {
 .section-head h2 {
     margin: 0;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .section-meta {
     display: flex;
     gap: 1em;
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
 }
 
 /* --- On this day --- */
@@ -1129,31 +1167,31 @@ body {
     min-width: 0;
     color: inherit;
     text-decoration: none;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.15s ease;
 }
 
 .otd-meta {
     display: flex;
     justify-content: space-between;
     gap: 1em;
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
 }
 
 .otd-title {
     /* No bold inside cards: colour carries the hierarchy (title = text, the rest = meta). */
     font-weight: 400;
-    color: var(--text-color);
+    color: var(--lok-text);
 }
 
 .otd-excerpt {
-    font-size: 0.85rem;
-    color: var(--meta-color);
+    font-size: 13px;
+    color: var(--lok-muted);
 }
 
 @media (hover: hover) {
     .otd-card:hover {
-        background-color: var(--row-hover);
+        background-color: var(--lok-row-hover);
     }
 }
 
@@ -1183,7 +1221,7 @@ body {
 .hm-months {
     height: 1.4em;
     font-size: 11px;
-    color: var(--meta-color);
+    color: var(--lok-muted);
 }
 
 .hm-month {
@@ -1204,24 +1242,24 @@ body {
 }
 
 .hm-cell.l0 {
-    background-color: var(--block-bg);
-    border-color: var(--internal-border);
+    background-color: var(--lok-surface);
+    border-color: var(--lok-line-inner);
 }
 
 .hm-cell.l1 {
-    background-color: color-mix(in srgb, var(--text-color) 35%, var(--block-bg));
+    background-color: color-mix(in srgb, var(--lok-text) 35%, var(--lok-surface));
 }
 
 .hm-cell.l2 {
-    background-color: color-mix(in srgb, var(--text-color) 60%, var(--block-bg));
+    background-color: color-mix(in srgb, var(--lok-text) 60%, var(--lok-surface));
 }
 
 .hm-cell.l3 {
-    background-color: var(--text-color);
+    background-color: var(--lok-text);
 }
 
 .hm-cell.hm-out {
-    border-color: color-mix(in srgb, var(--internal-border) 40%, transparent);
+    border-color: color-mix(in srgb, var(--lok-line-inner) 40%, transparent);
 }
 
 .hm-cell.hm-none {
@@ -1229,13 +1267,13 @@ body {
 }
 
 .hm-cell.hm-today {
-    outline: 2px solid var(--link-color);
+    outline: 2px solid var(--lok-link);
     outline-offset: 0;
 }
 
 a.hm-cell:focus-visible,
 .hm-cell.is-selected {
-    outline: 2px solid var(--link-color);
+    outline: 2px solid var(--lok-link);
     outline-offset: 1px;
 }
 
@@ -1258,29 +1296,29 @@ a.hm-cell:focus-visible,
     gap: 1.5em;
     align-items: baseline;
     padding: 0.75em 1em;
-    background-color: var(--block-bg);
-    border: 1px solid var(--block-border);
-    box-shadow: 3px 3px 5px var(--shadow-color);
+    background-color: var(--lok-surface);
+    border: 1px solid var(--lok-line-outer);
+    box-shadow: var(--lok-shadow-card);
     color: inherit;
     text-decoration: none;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.15s ease;
 }
 
 @media (hover: hover) {
     .entry-row:hover {
-        background-color: var(--row-hover);
+        background-color: var(--lok-row-hover);
     }
 }
 
 /* Its dot is hovered in the graph above */
 .entry-row.is-linked {
-    background-color: var(--row-hover);
+    background-color: var(--lok-row-hover);
 }
 
 .row-date,
 .row-kind {
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
     white-space: nowrap;
 }
 
@@ -1301,12 +1339,12 @@ a.hm-cell:focus-visible,
 .row-title {
     /* No bold inside cards: colour carries the hierarchy (title = text, the rest = meta). */
     font-weight: 400;
-    color: var(--text-color);
+    color: var(--lok-text);
 }
 
 .row-excerpt {
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
 }
 
 @media (max-width: 560px) {
@@ -1341,13 +1379,13 @@ a.hm-cell:focus-visible,
     flex-wrap: wrap;
     align-items: baseline;
     gap: 1em;
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
 }
 
 .entry-title {
     margin: 0.3em 0 0;
-    font-size: 1.4rem;
+    font-size: 24px;
     line-height: 1.35;
 }
 
@@ -1359,19 +1397,19 @@ a.hm-cell:focus-visible,
 
 .entry-description {
     margin-top: 1em;
-    font-size: 0.9rem;
-    color: var(--meta-color);
+    font-size: 14px;
+    color: var(--lok-muted);
 }
 
 .entry-foot {
     display: flex;
     justify-content: flex-end;
     margin-top: 0.75em;
-    font-size: 0.8rem;
+    font-size: 12px;
 }
 
 .entry-foot a {
-    color: var(--meta-color);
+    color: var(--lok-muted);
 }
 
 .page-empty {
@@ -1405,12 +1443,12 @@ a.hm-cell:focus-visible,
     gap: 0.3em;
     min-width: 0;
     padding: 0.75em 1em;
-    background-color: var(--block-bg);
-    border: 1px solid var(--block-border);
-    box-shadow: 3px 3px 5px var(--shadow-color);
+    background-color: var(--lok-surface);
+    border: 1px solid var(--lok-line-outer);
+    box-shadow: var(--lok-shadow-card);
     color: inherit;
     text-decoration: none;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.15s ease;
 }
 
 .entry-pager-link.is-empty {
@@ -1431,13 +1469,13 @@ a.hm-cell:focus-visible,
     justify-content: space-between;
     gap: 0.2em 1em;
     white-space: nowrap;
-    font-size: 0.8rem;
-    color: var(--meta-color);
+    font-size: 12px;
+    color: var(--lok-muted);
 }
 
 .entry-pager-title {
     font-weight: 400;
-    color: var(--text-color);
+    color: var(--lok-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1445,7 +1483,7 @@ a.hm-cell:focus-visible,
 
 @media (hover: hover) {
     a.entry-pager-link:hover {
-        background-color: var(--row-hover);
+        background-color: var(--lok-row-hover);
     }
 }
 
@@ -1454,9 +1492,9 @@ a.hm-cell:focus-visible,
 .graph {
     position: relative;
     margin: 0 0 1em;
-    background-color: var(--block-bg);
-    border: 1px solid var(--block-border);
-    box-shadow: 3px 3px 5px var(--shadow-color);
+    background-color: var(--lok-surface);
+    border: 1px solid var(--lok-line-outer);
+    box-shadow: var(--lok-shadow-card);
 }
 
 .graph svg {
@@ -1485,32 +1523,17 @@ a.hm-cell:focus-visible,
 }
 
 .graph-control {
-    min-width: 26px;
-    height: 24px;
+    min-width: var(--lok-ctl);
     padding: 0 6px;
-    background-color: var(--button-bg);
-    border: 1px solid var(--internal-border);
-    color: var(--text-color);
-    font-family: inherit;
-    font-size: 13px;
-    line-height: 1;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-@media (hover: hover) {
-    .graph-control:hover {
-        background-color: var(--button-hover);
-    }
 }
 
 .g-edge {
-    stroke: var(--text-color);
+    stroke: var(--lok-text);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
     /* more similar, more solid */
     opacity: calc(0.12 + (var(--s, 0.5) - 0.5) * 0.6);
-    transition: opacity 0.2s ease;
+    transition: opacity 0.15s ease;
 }
 
 .g-edge.d1 {
@@ -1518,24 +1541,23 @@ a.hm-cell:focus-visible,
 }
 
 .g-node {
-    cursor: pointer;
     touch-action: none;
     outline: none;
     -webkit-user-drag: none;
 }
 
 .g-node circle {
-    fill: var(--text-color);
-    transition: opacity 0.2s ease, fill 0.2s ease;
+    fill: var(--lok-text);
+    transition: opacity 0.15s ease, fill 0.15s ease;
 }
 
 /* Local graph: the further out, the fainter */
 .g-node.d1 circle {
-    fill: color-mix(in srgb, var(--text-color) 70%, var(--block-bg));
+    fill: color-mix(in srgb, var(--lok-text) 70%, var(--lok-surface));
 }
 
 .g-node.d2 circle {
-    fill: color-mix(in srgb, var(--text-color) 28%, var(--block-bg));
+    fill: color-mix(in srgb, var(--lok-text) 28%, var(--lok-surface));
 }
 
 .g-edge.d2 {
@@ -1543,7 +1565,7 @@ a.hm-cell:focus-visible,
 }
 
 .graph-global .g-node circle {
-    fill: color-mix(in srgb, var(--text-color) 55%, var(--block-bg));
+    fill: color-mix(in srgb, var(--lok-text) 55%, var(--lok-surface));
 }
 
 /* graph.js sets the svg's font size so labels stay 12px on screen at any width */
@@ -1556,10 +1578,10 @@ a.hm-cell:focus-visible,
 }
 
 .g-label {
-    fill: var(--text-color);
+    fill: var(--lok-text);
     text-anchor: middle;
     paint-order: stroke;
-    stroke: var(--block-bg);
+    stroke: var(--lok-surface);
     /* halo scales with the label, so it still hides the lines and dots behind it */
     stroke-width: 0.35em;
     stroke-linejoin: round;
@@ -1595,18 +1617,18 @@ a.hm-cell:focus-visible,
 
 .g-node.is-hot circle,
 .g-node.is-picked circle {
-    fill: var(--text-color);
+    fill: var(--lok-text);
 }
 
 .g-node:focus-visible circle {
-    stroke: var(--link-color);
+    stroke: var(--lok-link);
     stroke-width: 2px;
     vector-effect: non-scaling-stroke;
 }
 
 /* Calendar: the selected day's entries */
 .g-node.is-picked circle {
-    stroke: var(--link-color);
+    stroke: var(--lok-link);
     stroke-width: 2px;
     vector-effect: non-scaling-stroke;
 }
@@ -1618,12 +1640,11 @@ a.hm-cell:focus-visible,
 /* --- All page: capped cards and the entry window (app.js) --- */
 
 .content-inner .thought-content {
-    --card-bg: var(--block-bg);
+    --card-bg: var(--lok-surface);
     position: relative;
     max-height: 30em;
     overflow: hidden;
     background-color: var(--card-bg);
-    cursor: pointer;
     /* no transition: the fade's gradient can't animate with it */
 }
 
@@ -1634,7 +1655,7 @@ a.hm-cell:focus-visible,
 
 @media (hover: hover) {
     .content-inner .thought-content:hover {
-        --card-bg: var(--row-hover);
+        --card-bg: var(--lok-row-hover);
     }
 }
 

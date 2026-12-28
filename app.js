@@ -204,7 +204,6 @@
     document.querySelectorAll('[data-filter]').forEach(btn => {
       const type = btn.getAttribute('data-filter');
       const on = type === 'all' ? showAll : activeTypes.has(type);
-      btn.classList.toggle('active', on);
       btn.setAttribute('aria-checked', String(on));
     });
 

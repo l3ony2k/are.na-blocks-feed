@@ -1,6 +1,8 @@
 import { defineWranglerConfig } from "wrangler/experimental-config";
 
 export default defineWranglerConfig({
+	// Fonts: sent by Cloudflare without running the Worker. Their names carry a hash (scripts/fonts.py, public/_headers).
+	assetsDirectory: "./public",
 	rules: [
 		{
 			type: "Text",
@@ -8,6 +10,8 @@ export default defineWranglerConfig({
 				"**/index.html",
 				"**/style.css",
 				"**/app.js",
+				"**/fonts-zh.css",
+				"**/scroll.js",
 				"**/theme.js",
 				"**/embed/v1.js",
 				"**/embed-test.html",

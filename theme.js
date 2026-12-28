@@ -3,9 +3,36 @@
 
   const THEME_STORAGE_KEY = "theme-preference";
   const LAYOUT_STORAGE_KEY = "layout-preference";
+  const COLOR_STORAGE_KEY = "color-preference";
 
   let activeTheme = "system";
   let activeLayout = "feed";
+
+  // The browser's own bars follow a theme or colour set chosen here, not only the system's.
+  const barMetas = [...document.querySelectorAll('meta[name="theme-color"]')];
+  const barDefaults = barMetas.map((meta) => meta.content);
+  const syncBrowserBars = () => {
+    const plain = activeTheme === "system" && !document.documentElement.dataset.color;
+    const color = plain ? "" : getComputedStyle(document.getElementById("header-bar")).backgroundColor;
+    barMetas.forEach((meta, i) => { meta.content = color || barDefaults[i]; });
+  };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => syncBrowserBars());
+
+  // Colour set: default, soft, cold or warm. Only a choice other than the default is kept.
+  const applyColor = (color) => {
+    const root = document.documentElement;
+    if (!color || color === "default") {
+      delete root.dataset.color;
+      localStorage.removeItem(COLOR_STORAGE_KEY);
+    } else {
+      root.dataset.color = color;
+      localStorage.setItem(COLOR_STORAGE_KEY, color);
+    }
+    document.querySelectorAll('.dropdown-item[data-set-color]').forEach((btn) => {
+      btn.setAttribute("aria-checked", String(btn.getAttribute("data-set-color") === (root.dataset.color || "default")));
+    });
+    syncBrowserBars();
+  };
 
   const applySettings = (theme, layout) => {
     const body = document.body;
@@ -29,21 +56,14 @@
     htmlEl.classList.add(`layout-${activeLayout}`);
 
     // Update UI Activations
-    document.querySelectorAll('[data-theme]').forEach(btn => {
-      if (btn.getAttribute('data-theme') === activeTheme) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
+    document.querySelectorAll('.dropdown-item[data-theme]').forEach(btn => {
+      btn.setAttribute('aria-checked', String(btn.getAttribute('data-theme') === activeTheme));
     });
 
-    document.querySelectorAll('[data-layout]').forEach(btn => {
-      if (btn.getAttribute('data-layout') === activeLayout) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
+    document.querySelectorAll('.dropdown-item[data-layout]').forEach(btn => {
+      btn.setAttribute('aria-checked', String(btn.getAttribute('data-layout') === activeLayout));
     });
+    syncBrowserBars();
 
     // Save preferences
     if (activeTheme === "system") {
@@ -100,10 +120,14 @@
     // Item click handlers
     document.querySelectorAll('.dropdown-item').forEach(item => {
       item.addEventListener("click", (e) => {
-        // Filter actions
-        // Filter items (/all) are a checklist handled by app.js; the menu stays open.
-        if (item.hasAttribute('data-filter')) {
-          e.stopPropagation();
+        // Filter items (/all) are a checklist handled by app.js. The menu stays open for them, and
+        // for themes and colours: one may want to look at a few.
+        if (!item.hasAttribute('data-layout')) e.stopPropagation();
+        if (item.hasAttribute('data-filter')) return;
+
+        const colorVal = item.getAttribute('data-set-color');
+        if (colorVal) {
+          applyColor(colorVal);
           return;
         }
 
@@ -111,6 +135,7 @@
         const themeVal = item.getAttribute('data-theme');
         if (themeVal) {
           applySettings(themeVal, activeLayout);
+          return;
         }
 
         const layoutVal = item.getAttribute('data-layout');
@@ -185,6 +210,7 @@
     const initialTheme = localStorage.getItem(THEME_STORAGE_KEY) || "system";
     const initialLayout = localStorage.getItem(LAYOUT_STORAGE_KEY) || "feed";
     applySettings(initialTheme, initialLayout);
+    applyColor(localStorage.getItem(COLOR_STORAGE_KEY));
 
     initializeDropdowns();
     initializeModal();

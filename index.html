@@ -23,7 +23,14 @@
         <meta property="og:image" content="/og.webp" />
 
         <link rel="alternate" type="application/rss+xml" title="Leon's Journal" href="/rss" />
+        <!-- first fonts -->
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/mono-regular.10b6af0c.woff2" />
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/zh-regular-0.c4f11781.woff2" />
+        <!-- /first fonts -->
         <link rel="stylesheet" type="text/css" href="/style.css" />
+        <!-- Chinese letters, in slices (scripts/fonts.py). Not waited for: text shows in the system's font first. -->
+        <link rel="stylesheet" href="/fonts-zh.css" media="print" onload="this.media='all'" />
+        <noscript><link rel="stylesheet" href="/fonts-zh.css" /></noscript>
         <script>
             // Apply saved theme/layout before first paint (content is server-rendered, so avoid a flash).
             (function () {
@@ -34,7 +41,23 @@
                     var l = localStorage.getItem("layout-preference") || "feed";
                     if (t === "light" || t === "dark") c.add("theme-" + t);
                     c.add("layout-" + l);
+                    var k = localStorage.getItem("color-preference");
+                    if (k) document.documentElement.dataset.color = k;
                 } catch (e) {}
+                // Classic scrollbars (Windows, many Linux desktops) are hidden and drawn by scroll.js. Nobody else loads it.
+                var d = document.documentElement;
+                if (/^Mac|^iP/.test(navigator.platform) || !CSS.supports("scrollbar-width", "none") || matchMedia("(forced-colors: active)").matches) return;
+                var p = document.createElement("div");
+                p.style.cssText = "position:absolute;top:-99px;width:50px;height:50px;overflow:scroll";
+                d.append(p);
+                var classic = p.offsetWidth > p.clientWidth;
+                p.remove();
+                if (!classic) return;
+                var s = document.createElement("script");
+                s.src = "/scroll.js";
+                s.onerror = function () { d.classList.remove("lok-draw"); };
+                d.classList.add("lok-draw");
+                document.head.append(s);
             })();
         </script>
         <title>Leon's Journal</title>
@@ -42,7 +65,7 @@
     </head>
 
     <body data-theme="system">
-        <header id="header-bar">
+        <header id="header-bar" class="lok-bar-fixed">
             <a id="profile-name" href="/">Leon's Journal</a>
             <button id="about-button">About</button>
         </header>
@@ -59,29 +82,35 @@
             </div>
         </main>
 
-        <footer id="footer-bar">
+        <footer id="footer-bar" class="lok-bar-fixed lok-bar-foot">
             <div class="dropdown" id="settings-dropdown">
                 <button class="footer-button" id="settings-toggle" aria-haspopup="true" aria-expanded="false">Settings</button>
-                <div class="dropdown-menu dropdown-menu-up dropdown-menu-right">
+                <div class="dropdown-menu dropdown-menu-up dropdown-menu-right" role="menu" aria-label="Settings">
                     <div class="dropdown-section-label">Theme</div>
-                    <button class="dropdown-item" data-theme="system">System</button>
-                    <button class="dropdown-item" data-theme="light">Light</button>
-                    <button class="dropdown-item" data-theme="dark">Dark</button>
+                    <button class="dropdown-item" data-theme="system" role="menuitemradio" aria-checked="true">System</button>
+                    <button class="dropdown-item" data-theme="light" role="menuitemradio" aria-checked="false">Light</button>
+                    <button class="dropdown-item" data-theme="dark" role="menuitemradio" aria-checked="false">Dark</button>
+                    <div class="dropdown-divider"></div>
+                    <div class="dropdown-section-label">Colour</div>
+                    <button class="dropdown-item" data-set-color="default" role="menuitemradio" aria-checked="true">Default<i data-color="default"></i></button>
+                    <button class="dropdown-item" data-set-color="soft" role="menuitemradio" aria-checked="false">Soft<i data-color="soft"></i></button>
+                    <button class="dropdown-item" data-set-color="cold" role="menuitemradio" aria-checked="false">Cold<i data-color="cold"></i></button>
+                    <button class="dropdown-item" data-set-color="warm" role="menuitemradio" aria-checked="false">Warm<i data-color="warm"></i></button>
                     <!-- all-only: the Worker drops this part on every page but /all -->
                     <div class="dropdown-all-only">
                         <div class="dropdown-divider"></div>
                         <div class="dropdown-section-label">Layout</div>
-                        <button class="dropdown-item" data-layout="feed">Feed</button>
-                        <button class="dropdown-item" data-layout="wide">Wide</button>
-                        <button class="dropdown-item" data-layout="xwide">XWide</button>
+                        <button class="dropdown-item" data-layout="feed" role="menuitemradio" aria-checked="true">Feed</button>
+                        <button class="dropdown-item" data-layout="wide" role="menuitemradio" aria-checked="false">Wide</button>
+                        <button class="dropdown-item" data-layout="xwide" role="menuitemradio" aria-checked="false">XWide</button>
                         <div class="dropdown-divider"></div>
                         <div class="dropdown-section-label">Filter</div>
-                        <button class="dropdown-item dropdown-check active" data-filter="all" role="menuitemcheckbox" aria-checked="true">All</button>
-                        <button class="dropdown-item dropdown-check" data-filter="text" role="menuitemcheckbox" aria-checked="false">Text</button>
-                        <button class="dropdown-item dropdown-check" data-filter="image" role="menuitemcheckbox" aria-checked="false">Image</button>
-                        <button class="dropdown-item dropdown-check" data-filter="attachment" role="menuitemcheckbox" aria-checked="false">Attachment</button>
-                        <button class="dropdown-item dropdown-check" data-filter="embed" role="menuitemcheckbox" aria-checked="false">Embed</button>
-                        <button class="dropdown-item dropdown-check" data-filter="link" role="menuitemcheckbox" aria-checked="false">Link</button>
+                        <button class="dropdown-item" data-filter="all" role="menuitemcheckbox" aria-checked="true">All</button>
+                        <button class="dropdown-item" data-filter="text" role="menuitemcheckbox" aria-checked="false">Text</button>
+                        <button class="dropdown-item" data-filter="image" role="menuitemcheckbox" aria-checked="false">Image</button>
+                        <button class="dropdown-item" data-filter="attachment" role="menuitemcheckbox" aria-checked="false">Attachment</button>
+                        <button class="dropdown-item" data-filter="embed" role="menuitemcheckbox" aria-checked="false">Embed</button>
+                        <button class="dropdown-item" data-filter="link" role="menuitemcheckbox" aria-checked="false">Link</button>
                     </div>
                     <!-- /all-only -->
                 </div>
